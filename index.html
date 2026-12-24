@@ -1,0 +1,2764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090D" />
+  <meta name="description" content="Bloom Beautifully — a cinematic, interactive pink English rose awakening and blooming in atmospheric darkness." />
+  <title>Bloom Beautifully</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET
+    ===================================================================== */
+    :root {
+      --obsidian: #09090D;
+      --burgundy-deep: #29121E;
+      --burgundy-soft: #3D1A2B;
+      --rose-pink: #D77F9C;
+      --rose-deep: #8C3552;
+      --soft-blush: #F3C7D3;
+      --ivory-blush: #F9E9EE;
+      --warm-gold: #D6AD68;
+      --warm-gold-soft: rgba(214, 173, 104, 0.45);
+      --stem-deep: #152518;
+      --stem-mid: #2C4A30;
+      --stem-light: #5C8350;
+
+      /* Dynamic cinematic intensities driven by timeline JS */
+      --bg-glow: 0;
+      --bloom-halo: 0;
+      --gold-aura: 0;
+      --petal-rim: 0.25;
+      --stage-scale: 1;
+      --rose-tilt: 49deg;
+
+      --font-serif: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif;
+      --font-ui: "Jost", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+
+      --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--obsidian);
+      color: var(--ivory-blush);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* =====================================================================
+       EXPERIENCE SHELL & CINEMATIC ATMOSPHERE
+    ===================================================================== */
+    .experience {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(
+        ellipse 88% 78% at 50% 42%,
+        #160c13 0%,
+        #0d090e 50%,
+        var(--obsidian) 100%
+      );
+    }
+
+    /* Deep burgundy atmospheric keylight behind flower */
+    .atmosphere-base {
+      position: absolute;
+      inset: -10%;
+      pointer-events: none;
+      opacity: calc(0.18 + var(--bg-glow) * 0.82);
+      background:
+        radial-gradient(ellipse 46% 42% at 50% 38%, rgba(78, 30, 50, 0.62) 0%, rgba(41, 18, 30, 0.36) 44%, transparent 74%),
+        radial-gradient(ellipse 68% 58% at 50% 46%, rgba(41, 18, 30, 0.42) 0%, transparent 72%);
+      will-change: opacity;
+    }
+
+    /* Soft rose-blush rim aura emerging during blooming */
+    .atmosphere-bloom {
+      position: absolute;
+      left: 50%;
+      top: 39%;
+      width: min(74vw, 680px);
+      height: min(74vw, 680px);
+      transform: translate(-50%, -50%) scale(calc(0.68 + var(--bloom-halo) * 0.42));
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: calc(var(--bloom-halo) * 0.72);
+      background: radial-gradient(
+        circle at 50% 48%,
+        rgba(243, 199, 211, 0.22) 0%,
+        rgba(215, 127, 156, 0.16) 28%,
+        rgba(94, 34, 58, 0.12) 52%,
+        transparent 73%
+      );
+      will-change: transform, opacity;
+    }
+
+    /* Subtle warm golden halo in Scene 04+ */
+    .atmosphere-gold {
+      position: absolute;
+      left: 50%;
+      top: 36%;
+      width: min(60vw, 540px);
+      height: min(60vw, 540px);
+      transform: translate(-50%, -50%) scale(calc(0.76 + var(--gold-aura) * 0.34));
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: calc(var(--gold-aura) * 0.66);
+      background: radial-gradient(
+        circle at 49% 46%,
+        rgba(246, 215, 160, 0.22) 0%,
+        rgba(214, 173, 104, 0.13) 34%,
+        rgba(215, 127, 156, 0.05) 56%,
+        transparent 75%
+      );
+      will-change: transform, opacity;
+    }
+
+    /* Soft diagonal volumetric veil */
+    .atmosphere-light-veil {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: calc(var(--gold-aura) * 0.24 + var(--bloom-halo) * 0.12);
+      background: conic-gradient(
+        from 156deg at 50% -12%,
+        transparent 0deg,
+        rgba(243, 216, 177, 0.08) 12deg,
+        rgba(243, 199, 211, 0.05) 22deg,
+        transparent 38deg,
+        transparent 360deg
+      );
+      will-change: opacity;
+    }
+
+    /* Gentle edge vignette */
+    .vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      background: radial-gradient(
+        ellipse 78% 72% at 50% 45%,
+        transparent 48%,
+        rgba(9, 9, 13, 0.44) 80%,
+        rgba(5, 5, 8, 0.84) 100%
+      );
+    }
+
+    /* Ultra-subtle film grain for cinematic texture */
+    .grain-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 26;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+
+    /* =====================================================================
+       CANVAS LAYERS (Particles & Falling Petals)
+    ===================================================================== */
+    .fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #particleCanvas {
+      z-index: 6;
+    }
+
+    #fallingPetalsCanvas {
+      z-index: 20;
+    }
+
+    /* =====================================================================
+       FLOWER STAGE (Unified Botanical Rig)
+    ===================================================================== */
+    .stage-anchor {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 600px;
+      height: 760px;
+      transform: translateX(-50%) scale(var(--stage-scale));
+      transform-origin: center bottom;
+      z-index: 12;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    /* Whole-plant gentle breeze sway anchored below screen edge */
+    .flower-sway {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-origin: 300px 760px;
+      will-change: transform;
+    }
+
+    /* Stem, thorns, receptacle & serrated leaves SVG */
+    .botanical-svg {
+      position: absolute;
+      inset: 0;
+      width: 600px;
+      height: 760px;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .leaf-group {
+      transform-box: fill-box;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .leaflet-shape {
+      will-change: transform, opacity;
+    }
+
+    .thorn-shape {
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .calyx-cup {
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    /* 3D Rose Head Container (positioned at exact moving tip of stem) */
+    .rose-head-anchor {
+      position: absolute;
+      left: 300px;
+      top: 292px;
+      width: 0;
+      height: 0;
+      perspective: 1350px;
+      perspective-origin: 50% 35%;
+      pointer-events: auto;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      will-change: transform, opacity;
+    }
+
+    /* Subtle invisible hit zone for comfortable click/tap interaction */
+    .rose-hit-zone {
+      position: absolute;
+      left: -135px;
+      top: -125px;
+      width: 270px;
+      height: 240px;
+      border-radius: 50%;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .rose-hit-zone:focus-visible {
+      box-shadow: 0 0 0 1px rgba(214, 173, 104, 0.55);
+    }
+
+    /* Inner soft back-glow nestled right behind the petals */
+    .rose-inner-halo {
+      position: absolute;
+      left: 0;
+      top: -12px;
+      width: 300px;
+      height: 260px;
+      transform: translate(-50%, -50%) scale(calc(0.45 + var(--bloom-halo) * 0.65));
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: calc(var(--bloom-halo) * 0.55 + var(--gold-aura) * 0.25);
+      background: radial-gradient(
+        circle at 50% 48%,
+        rgba(249, 219, 226, 0.34) 0%,
+        rgba(215, 127, 156, 0.22) 32%,
+        rgba(214, 173, 104, 0.08) 54%,
+        transparent 74%
+      );
+      will-change: transform, opacity;
+    }
+
+    .rose-head-3d {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rose-tilt)) rotateZ(-3deg);
+      will-change: transform;
+    }
+
+    /* Deep velvety receptacle core disc underneath heart petals */
+    .rose-core-base {
+      position: absolute;
+      left: -23px;
+      top: -23px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      transform: translateZ(-3px);
+      background: radial-gradient(
+        circle at 50% 48%,
+        #3a1122 0%,
+        #541b31 55%,
+        #2c101d 100%
+      );
+      pointer-events: none;
+    }
+
+    /* Subtle warm stamen heart nestled deep in the center */
+    .rose-stamens {
+      position: absolute;
+      left: -24px;
+      top: -24px;
+      width: 48px;
+      height: 48px;
+      transform: translateZ(3px);
+      pointer-events: none;
+      will-change: opacity, transform;
+    }
+
+    /* Petal & sepal 3D rig */
+    .petal-anchor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+      pointer-events: none;
+    }
+
+    .petal-hinge {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      transform-origin: 50% 96%;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .petal-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform-style: preserve-3d;
+      pointer-events: none;
+    }
+
+    .petal-face svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .petal-face--inner {
+      transform: translateZ(0.45px);
+    }
+
+    .petal-face--outer {
+      transform: rotateY(180deg) translateZ(0.45px);
+    }
+
+    /* Delicate rim glow softly kissing selected petals in full bloom */
+    .petal-rim-highlight {
+      opacity: calc(var(--petal-rim));
+      will-change: opacity;
+    }
+
+    /* =====================================================================
+       DELICATE 3D BUTTERFLIES
+    ===================================================================== */
+    .butterfly-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 18;
+      overflow: hidden;
+      perspective: 900px;
+    }
+
+    .butterfly {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 44px;
+      height: 36px;
+      margin-left: -22px;
+      margin-top: -18px;
+      transform-style: preserve-3d;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .butterfly-body {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 6px;
+      height: 20px;
+      transform: translate(-50%, -48%);
+      pointer-events: none;
+    }
+
+    .butterfly-wing {
+      position: absolute;
+      top: 0;
+      width: 22px;
+      height: 36px;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .butterfly-wing--left {
+      right: 50%;
+      transform-origin: right center;
+    }
+
+    .butterfly-wing--right {
+      left: 50%;
+      transform-origin: left center;
+    }
+
+    .butterfly-wing svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* =====================================================================
+       EDITORIAL TYPOGRAPHY
+    ===================================================================== */
+    .title-overlay {
+      position: absolute;
+      left: 50%;
+      bottom: clamp(78px, 11.2vh, 118px);
+      transform: translateX(-50%);
+      z-index: 28;
+      text-align: center;
+      pointer-events: none;
+      width: min(92vw, 720px);
+      padding: 0 16px;
+    }
+
+    .title-main {
+      font-family: var(--font-serif);
+      font-weight: 300;
+      font-style: italic;
+      font-size: clamp(2.15rem, 5.2vw, 4.1rem);
+      line-height: 1.08;
+      letter-spacing: 0.085em;
+      color: var(--ivory-blush);
+      text-shadow:
+        0 2px 28px rgba(215, 127, 156, 0.32),
+        0 0 14px rgba(9, 9, 13, 0.85),
+        0 1px 4px rgba(9, 9, 13, 0.9);
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 2.2s var(--ease-silk), transform 2.4s var(--ease-silk), letter-spacing 2.6s var(--ease-silk);
+    }
+
+    .title-subtitle {
+      margin-top: 10px;
+      font-family: var(--font-serif);
+      font-weight: 300;
+      font-size: clamp(0.86rem, 1.35vw, 1.04rem);
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(243, 199, 211, 0.72);
+      text-shadow: 0 1px 12px rgba(9, 9, 13, 0.92);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 2.3s var(--ease-silk) 0.55s, transform 2.4s var(--ease-silk) 0.55s;
+    }
+
+    .title-overlay.is-visible .title-main {
+      opacity: 0.96;
+      transform: translateY(0);
+      letter-spacing: 0.105em;
+    }
+
+    .title-overlay.is-visible .title-subtitle {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =====================================================================
+       MINIMAL CONTROL BAR
+    ===================================================================== */
+    .controls {
+      position: absolute;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom, 18px));
+      transform: translateX(-50%);
+      z-index: 32;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 1.8vw, 22px);
+      padding: 6px 14px;
+      border-radius: 999px;
+      opacity: 0.42;
+      transition: opacity 1.1s var(--ease-silk);
+      max-width: calc(100vw - 24px);
+    }
+
+    .controls.is-emphasized,
+    .controls:hover,
+    .controls:focus-within {
+      opacity: 0.92;
+    }
+
+    .control-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      background: rgba(18, 12, 18, 0.28);
+      border: 1px solid rgba(243, 199, 211, 0.16);
+      border-radius: 999px;
+      color: rgba(249, 233, 238, 0.82);
+      font-family: var(--font-ui);
+      font-size: 0.72rem;
+      font-weight: 300;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition:
+        color 0.28s ease,
+        border-color 0.28s ease,
+        background-color 0.28s ease,
+        transform 0.22s ease,
+        box-shadow 0.28s ease;
+    }
+
+    .control-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .control-btn:hover:not(:disabled) {
+      color: var(--ivory-blush);
+      border-color: rgba(214, 173, 104, 0.48);
+      background: rgba(41, 18, 30, 0.56);
+      box-shadow: 0 0 18px rgba(215, 127, 156, 0.14);
+    }
+
+    .control-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+      background: rgba(61, 26, 43, 0.68);
+    }
+
+    .control-btn:focus-visible {
+      outline: none;
+      border-color: rgba(214, 173, 104, 0.85);
+      box-shadow: 0 0 0 2px rgba(214, 173, 104, 0.28);
+      color: var(--ivory-blush);
+    }
+
+    .control-btn[aria-pressed="true"] {
+      color: #f6e2bb;
+      border-color: rgba(214, 173, 104, 0.52);
+      background: rgba(48, 24, 34, 0.54);
+    }
+
+    .control-btn:disabled {
+      opacity: 0.48;
+      cursor: default;
+    }
+
+    /* Subtle pulse on sound icon waves when music is playing */
+    .audio-wave {
+      transform-origin: center;
+      transition: opacity 0.3s ease;
+    }
+
+    .control-btn[aria-pressed="false"] .audio-wave {
+      opacity: 0;
+    }
+
+    .control-btn[aria-pressed="true"] .audio-slash {
+      opacity: 0;
+    }
+
+    .audio-slash {
+      transition: opacity 0.3s ease;
+    }
+
+    /* Subtle interactive click hint (fades out after first click or time) */
+    .touch-ripple {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(243, 199, 211, 0.45);
+      transform: translate(-50%, -50%) scale(0.3);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .touch-ripple.is-active {
+      animation: rippleOut 1.15s var(--ease-silk) forwards;
+    }
+
+    @keyframes rippleOut {
+      0% {
+        opacity: 0.55;
+        transform: translate(-50%, -50%) scale(0.4);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(9.5);
+      }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* =====================================================================
+       RESPONSIVE DESIGN
+    ===================================================================== */
+    @media (max-width: 720px) {
+      .title-overlay {
+        bottom: clamp(82px, 12.5vh, 112px);
+      }
+
+      .controls {
+        gap: 6px;
+        padding: 4px 6px;
+        bottom: max(14px, env(safe-area-inset-bottom, 14px));
+      }
+
+      .control-btn {
+        padding: 8px 10px;
+        font-size: 0.64rem;
+        letter-spacing: 0.11em;
+        gap: 5px;
+      }
+
+      .control-btn svg {
+        width: 13px;
+        height: 13px;
+      }
+    }
+
+    @media (max-width: 470px) {
+      .control-btn span {
+        display: none;
+      }
+
+      .control-btn {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        justify-content: center;
+      }
+
+      .controls {
+        gap: 12px;
+      }
+
+      .title-subtitle {
+        letter-spacing: 0.16em;
+        font-size: 0.78rem;
+      }
+    }
+
+    /* Short landscape orientation (e.g. phone rotated sideways) */
+    @media (max-height: 540px) and (orientation: landscape) {
+      .title-overlay {
+        left: 6vw;
+        bottom: 50%;
+        transform: translateY(34%);
+        text-align: left;
+        width: 34vw;
+      }
+
+      .title-main {
+        font-size: clamp(1.6rem, 4vw, 2.5rem);
+      }
+
+      .title-subtitle {
+        font-size: 0.72rem;
+        letter-spacing: 0.16em;
+      }
+
+      .controls {
+        left: auto;
+        right: 20px;
+        transform: none;
+        bottom: 14px;
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+
+      .control-btn span {
+        display: none;
+      }
+
+      .control-btn {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        justify-content: center;
+      }
+    }
+
+    /* Reduced motion accessibility */
+    @media (prefers-reduced-motion: reduce) {
+      .title-main,
+      .title-subtitle,
+      .controls,
+      .control-btn {
+        transition-duration: 0.01ms !important;
+      }
+
+      .touch-ripple.is-active {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Hidden shared SVG gradients & filters (positioned offscreen, NOT display:none) -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden;pointer-events:none" aria-hidden="true">
+    <defs>
+      <!-- Botanical Stem Gradient (shadow left -> sunlit edge right) -->
+      <linearGradient id="stemMainGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#0f1b11" />
+        <stop offset="28%" stop-color="#1e3622" />
+        <stop offset="56%" stop-color="#355b37" />
+        <stop offset="82%" stop-color="#4e7748" />
+        <stop offset="100%" stop-color="#1a2f1d" />
+      </linearGradient>
+
+      <!-- Subtle rose-blush pedicel tint near the top of the stem -->
+      <linearGradient id="stemBlushGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#693444" stop-opacity="0.72" />
+        <stop offset="50%" stop-color="#4d2d37" stop-opacity="0.28" />
+        <stop offset="100%" stop-color="#2c4a30" stop-opacity="0" />
+      </linearGradient>
+
+      <!-- Stem highlight rim -->
+      <linearGradient id="stemHighlightGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+        <stop offset="0%" stop-color="#6f9660" stop-opacity="0.08" />
+        <stop offset="45%" stop-color="#87ae75" stop-opacity="0.45" />
+        <stop offset="88%" stop-color="#a5b88a" stop-opacity="0.32" />
+        <stop offset="100%" stop-color="#c9959e" stop-opacity="0.42" />
+      </linearGradient>
+
+      <!-- Calyx / Hip Receptacle -->
+      <radialGradient id="calyxGrad" cx="42%" cy="32%" r="72%">
+        <stop offset="0%" stop-color="#5d844f" />
+        <stop offset="45%" stop-color="#355734" />
+        <stop offset="82%" stop-color="#1e351f" />
+        <stop offset="100%" stop-color="#122114" />
+      </radialGradient>
+
+      <!-- Rose Leaf Surfaces -->
+      <linearGradient id="leafUpperGrad" x1="15%" y1="8%" x2="85%" y2="95%">
+        <stop offset="0%" stop-color="#578250" />
+        <stop offset="34%" stop-color="#3a6037" />
+        <stop offset="72%" stop-color="#223b24" />
+        <stop offset="100%" stop-color="#132215" />
+      </linearGradient>
+
+      <linearGradient id="leafDarkGrad" x1="82%" y1="10%" x2="18%" y2="92%">
+        <stop offset="0%" stop-color="#486e43" />
+        <stop offset="40%" stop-color="#2c4b2c" />
+        <stop offset="80%" stop-color="#192d1b" />
+        <stop offset="100%" stop-color="#0f1b11" />
+      </linearGradient>
+
+      <linearGradient id="leafRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#a8c096" stop-opacity="0.58" />
+        <stop offset="50%" stop-color="#698b5b" stop-opacity="0.24" />
+        <stop offset="100%" stop-color="#8b4d5a" stop-opacity="0.28" />
+      </linearGradient>
+
+      <!-- Thorn Gradient -->
+      <linearGradient id="thornGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#7c3e4c" />
+        <stop offset="55%" stop-color="#4a282e" />
+        <stop offset="100%" stop-color="#242e20" />
+      </linearGradient>
+
+      <!-- Sepal Gradients -->
+      <linearGradient id="sepalInnerGrad" x1="50%" y1="100%" x2="50%" y2="0%">
+        <stop offset="0%" stop-color="#284329" />
+        <stop offset="50%" stop-color="#476e42" />
+        <stop offset="88%" stop-color="#6a8c57" />
+        <stop offset="100%" stop-color="#82565c" />
+      </linearGradient>
+
+      <linearGradient id="sepalOuterGrad" x1="50%" y1="100%" x2="50%" y2="0%">
+        <stop offset="0%" stop-color="#172819" />
+        <stop offset="48%" stop-color="#2c492c" />
+        <stop offset="85%" stop-color="#466840" />
+        <stop offset="100%" stop-color="#6b3e48" />
+      </linearGradient>
+
+      <!-- Layered English Rose Petal Gradients (Inner Velvet & Outer Silky Faces) -->
+      <!-- Guard / Outermost Ring -->
+      <radialGradient id="petalInnerGuard" cx="50%" cy="88%" r="92%">
+        <stop offset="0%" stop-color="#632138" />
+        <stop offset="22%" stop-color="#9e4361" />
+        <stop offset="54%" stop-color="#d27a98" />
+        <stop offset="82%" stop-color="#eec0ce" />
+        <stop offset="100%" stop-color="#fae6ec" />
+      </radialGradient>
+      <radialGradient id="petalOuterGuard" cx="50%" cy="86%" r="90%">
+        <stop offset="0%" stop-color="#4b1729" />
+        <stop offset="28%" stop-color="#7c314b" />
+        <stop offset="62%" stop-color="#b45c7a" />
+        <stop offset="88%" stop-color="#dfb0bf" />
+        <stop offset="100%" stop-color="#f2d6df" />
+      </radialGradient>
+
+      <!-- Outer Cup Ring -->
+      <radialGradient id="petalInnerOuter" cx="50%" cy="88%" r="90%">
+        <stop offset="0%" stop-color="#6e243d" />
+        <stop offset="24%" stop-color="#ab4a6a" />
+        <stop offset="58%" stop-color="#d9829f" />
+        <stop offset="84%" stop-color="#f1c5d2" />
+        <stop offset="100%" stop-color="#fcebf0" />
+      </radialGradient>
+      <radialGradient id="petalOuterOuter" cx="50%" cy="88%" r="92%">
+        <stop offset="0%" stop-color="#561b2f" />
+        <stop offset="30%" stop-color="#8b3855" />
+        <stop offset="64%" stop-color="#c36b88" />
+        <stop offset="90%" stop-color="#e7bac8" />
+        <stop offset="100%" stop-color="#f5dce4" />
+      </radialGradient>
+
+      <!-- Mid Rosette Ring (slightly warmer apricot-blush nuance) -->
+      <radialGradient id="petalInnerMid" cx="50%" cy="88%" r="90%">
+        <stop offset="0%" stop-color="#7a2640" />
+        <stop offset="22%" stop-color="#ba5372" />
+        <stop offset="56%" stop-color="#e28ca6" />
+        <stop offset="84%" stop-color="#f5cdd6" />
+        <stop offset="100%" stop-color="#fdf0f2" />
+      </radialGradient>
+      <radialGradient id="petalOuterMid" cx="50%" cy="88%" r="90%">
+        <stop offset="0%" stop-color="#621e35" />
+        <stop offset="28%" stop-color="#9b3e5c" />
+        <stop offset="62%" stop-color="#cd7490" />
+        <stop offset="89%" stop-color="#ecc0cd" />
+        <stop offset="100%" stop-color="#f8e0e6" />
+      </radialGradient>
+
+      <!-- Inner Folded Cup Ring -->
+      <radialGradient id="petalInnerInner" cx="50%" cy="90%" r="88%">
+        <stop offset="0%" stop-color="#722038" />
+        <stop offset="26%" stop-color="#c05574" />
+        <stop offset="58%" stop-color="#e89bb0" />
+        <stop offset="86%" stop-color="#f7d5db" />
+        <stop offset="100%" stop-color="#fff2f4" />
+      </radialGradient>
+      <radialGradient id="petalOuterInner" cx="50%" cy="90%" r="88%">
+        <stop offset="0%" stop-color="#5a192e" />
+        <stop offset="30%" stop-color="#a2415f" />
+        <stop offset="65%" stop-color="#d47b96" />
+        <stop offset="92%" stop-color="#f0c7d1" />
+        <stop offset="100%" stop-color="#fae4e9" />
+      </radialGradient>
+
+      <!-- Tight Spiral Heart Ring (warm blush & golden whisper at base) -->
+      <radialGradient id="petalInnerHeart" cx="50%" cy="92%" r="86%">
+        <stop offset="0%" stop-color="#8b4d42" />
+        <stop offset="16%" stop-color="#8f2c48" />
+        <stop offset="46%" stop-color="#cf6a86" />
+        <stop offset="78%" stop-color="#f2bcc8" />
+        <stop offset="100%" stop-color="#fce9ec" />
+      </radialGradient>
+      <radialGradient id="petalOuterHeart" cx="50%" cy="90%" r="86%">
+        <stop offset="0%" stop-color="#691d34" />
+        <stop offset="34%" stop-color="#ab4462" />
+        <stop offset="70%" stop-color="#de8ba3" />
+        <stop offset="94%" stop-color="#f4cfd7" />
+        <stop offset="100%" stop-color="#fce8ec" />
+      </radialGradient>
+
+      <!-- Soft edge rim highlight gradient (warm gold & blush) -->
+      <linearGradient id="petalRimWarm" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#fae2e8" stop-opacity="0" />
+        <stop offset="28%" stop-color="#ffe7e2" stop-opacity="0.7" />
+        <stop offset="50%" stop-color="#fff4e0" stop-opacity="0.95" />
+        <stop offset="72%" stop-color="#f9d8c0" stop-opacity="0.65" />
+        <stop offset="100%" stop-color="#f3c7d3" stop-opacity="0" />
+      </linearGradient>
+
+      <!-- Subtle petal side curvature sheen -->
+      <linearGradient id="petalCupShade" x1="0%" y1="50%" x2="100%" y2="50%">
+        <stop offset="0%" stop-color="#2c0b18" stop-opacity="0.34" />
+        <stop offset="26%" stop-color="#2c0b18" stop-opacity="0.06" />
+        <stop offset="50%" stop-color="#fff4f6" stop-opacity="0.14" />
+        <stop offset="74%" stop-color="#2c0b18" stop-opacity="0.08" />
+        <stop offset="100%" stop-color="#2c0b18" stop-opacity="0.36" />
+      </linearGradient>
+
+      <!-- Delicate golden stamen glow -->
+      <radialGradient id="stamenGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#f6d899" stop-opacity="0.88" />
+        <stop offset="55%" stop-color="#d6ad68" stop-opacity="0.36" />
+        <stop offset="100%" stop-color="#8c3552" stop-opacity="0" />
+      </radialGradient>
+
+      <!-- Butterfly wing gradients -->
+      <linearGradient id="wingPearl" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fff5f3" stop-opacity="0.95" />
+        <stop offset="48%" stop-color="#f4cbd7" stop-opacity="0.88" />
+        <stop offset="82%" stop-color="#d68fa6" stop-opacity="0.82" />
+        <stop offset="100%" stop-color="#582336" stop-opacity="0.9" />
+      </linearGradient>
+      <linearGradient id="wingGold" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fff5e4" stop-opacity="0.94" />
+        <stop offset="46%" stop-color="#ebd0a2" stop-opacity="0.86" />
+        <stop offset="82%" stop-color="#c6965e" stop-opacity="0.8" />
+        <stop offset="100%" stop-color="#4e3024" stop-opacity="0.9" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <main class="experience" id="experience">
+    <!-- Atmospheric cinematic backdrop layers -->
+    <div class="atmosphere-base" aria-hidden="true"></div>
+    <div class="atmosphere-bloom" aria-hidden="true"></div>
+    <div class="atmosphere-gold" aria-hidden="true"></div>
+    <div class="atmosphere-light-veil" aria-hidden="true"></div>
+
+    <!-- Ambient glowing particles canvas -->
+    <canvas id="particleCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+    <!-- Main Interactive Botanical Stage -->
+    <div class="stage-anchor" id="stageAnchor">
+      <div class="flower-sway" id="flowerSway">
+        <!-- Stem, Thorns, Compound Serrated Leaves & Urn Calyx -->
+        <svg class="botanical-svg" id="botanicalSvg" viewBox="0 0 600 760" aria-hidden="true">
+          <!-- Left lower compound leaf spray (3 leaflets) -->
+          <g class="leaf-group" id="leafLeft" transform="translate(292, 540)">
+            <!-- Petiole stem -->
+            <path d="M 4 4 C -24 -6 -58 -10 -100 -2" fill="none" stroke="url(#stemMainGrad)" stroke-width="3.6" stroke-linecap="round" />
+            <path d="M 2 2 C -26 -8 -58 -12 -98 -4" fill="none" stroke="url(#stemHighlightGrad)" stroke-width="1" stroke-linecap="round" opacity="0.55" />
+            <!-- Back upper leaflet -->
+            <g class="leaflet-shape" id="leafletL1" transform="translate(-52, -8) rotate(-32)">
+              <path d="M 0 0 C -10 -12 -18 -30 -16 -46 C -11 -56 -4 -66 0 -72 C 5 -65 13 -55 17 -44 C 19 -28 11 -11 0 0 Z" fill="url(#leafDarkGrad)" />
+              <path d="M 0 -2 C -1 -24 -1 -46 0 -69" fill="none" stroke="#6f9462" stroke-width="1.15" opacity="0.52" />
+              <path d="M 0 -18 C -7 -24 -11 -30 -14 -37 M 0 -32 C -7 -38 -11 -44 -14 -50 M 0 -46 C -5 -51 -8 -56 -10 -60 M 0 -18 C 7 -24 12 -30 15 -36 M 0 -32 C 8 -38 12 -44 15 -49 M 0 -46 C 5 -51 9 -55 11 -59" fill="none" stroke="#5c8252" stroke-width="0.7" opacity="0.38" />
+              <path d="M 0 0 C -10 -12 -18 -30 -16 -46 C -11 -56 -4 -66 0 -72" fill="none" stroke="url(#leafRimGrad)" stroke-width="0.8" />
+            </g>
+            <!-- Lower front leaflet -->
+            <g class="leaflet-shape" id="leafletL2" transform="translate(-44, -6) rotate(-132)">
+              <path d="M 0 0 C -11 -10 -19 -26 -16 -41 C -11 -51 -4 -60 0 -65 C 5 -59 12 -50 15 -39 C 17 -24 10 -10 0 0 Z" fill="url(#leafDarkGrad)" />
+              <path d="M 0 -2 C 0 -22 0 -42 0 -62" fill="none" stroke="#698f5c" stroke-width="1.1" opacity="0.48" />
+              <path d="M 0 -16 C -6 -22 -11 -27 -13 -33 M 0 -29 C -6 -35 -10 -40 -12 -45 M 0 -16 C 6 -22 10 -27 12 -32 M 0 -29 C 6 -35 10 -40 12 -44" fill="none" stroke="#55794a" stroke-width="0.65" opacity="0.34" />
+            </g>
+            <!-- Primary terminal serrated leaflet -->
+            <g class="leaflet-shape" id="leafletL3" transform="translate(-96, -2) rotate(-78)">
+              <path d="M 0 0 C -12 -10 -22 -24 -25 -36 L -28 -40 L -25 -44 C -27 -52 -25 -60 -21 -67 L -23 -71 L -19 -74 C -17 -82 -12 -89 -7 -94 L -4 -99 L 0 -104 L 4 -99 L 7 -94 C 13 -88 18 -81 20 -73 L 23 -70 L 20 -66 C 24 -59 26 -50 24 -42 L 27 -38 L 24 -34 C 21 -22 12 -9 0 0 Z" fill="url(#leafUpperGrad)" />
+              <!-- Midrib & delicate curved lateral veins -->
+              <path d="M 0 -2 C -1 -28 -1 -64 0 -100" fill="none" stroke="#85ab74" stroke-width="1.3" opacity="0.58" />
+              <path d="M -1 -16 C -9 -22 -16 -29 -22 -37 M -1 -32 C -10 -39 -18 -47 -23 -56 M -1 -48 C -9 -55 -16 -62 -20 -71 M -1 -64 C -8 -70 -13 -77 -16 -84 M -1 -78 C -5 -83 -8 -88 -10 -92 M 1 -18 C 9 -24 16 -30 22 -38 M 1 -34 C 10 -41 17 -48 22 -57 M 1 -50 C 9 -57 15 -64 19 -72 M 1 -65 C 8 -71 13 -78 16 -84 M 1 -79 C 5 -84 8 -88 10 -92" fill="none" stroke="#769d67" stroke-width="0.72" opacity="0.4" />
+              <!-- Soft specular highlight edge -->
+              <path d="M 0 0 C -12 -10 -22 -24 -25 -36 L -28 -40 L -25 -44 C -27 -52 -25 -60 -21 -67 L -23 -71 L -19 -74 C -17 -82 -12 -89 -7 -94 L -4 -99 L 0 -104" fill="none" stroke="url(#leafRimGrad)" stroke-width="1" />
+            </g>
+          </g>
+
+          <!-- Right upper compound leaf spray (3 leaflets) -->
+          <g class="leaf-group" id="leafRight" transform="translate(305.5, 448)">
+            <path d="M -3 4 C 24 -7 54 -14 96 -8" fill="none" stroke="url(#stemMainGrad)" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M -1 2 C 26 -9 54 -16 94 -10" fill="none" stroke="url(#stemHighlightGrad)" stroke-width="0.95" stroke-linecap="round" opacity="0.58" />
+            <!-- Back upper leaflet -->
+            <g class="leaflet-shape" id="leafletR1" transform="translate(46, -11) rotate(26)">
+              <path d="M 0 0 C -9 -11 -16 -27 -14 -42 C -9 -51 -3 -60 0 -66 C 5 -59 12 -49 15 -39 C 17 -25 10 -10 0 0 Z" fill="url(#leafDarkGrad)" />
+              <path d="M 0 -2 C 0 -22 1 -43 0 -63" fill="none" stroke="#6f9462" stroke-width="1.1" opacity="0.5" />
+              <path d="M 0 -17 C -6 -23 -10 -28 -12 -34 M 0 -30 C -6 -36 -10 -41 -12 -46 M 0 -17 C 6 -23 11 -28 13 -33 M 0 -30 C 7 -36 11 -41 13 -45" fill="none" stroke="#5b8051" stroke-width="0.65" opacity="0.35" />
+            </g>
+            <!-- Lower front leaflet -->
+            <g class="leaflet-shape" id="leafletR2" transform="translate(42, -9) rotate(126)">
+              <path d="M 0 0 C -10 -10 -17 -24 -15 -38 C -10 -47 -4 -55 0 -60 C 5 -54 11 -45 14 -36 C 16 -22 9 -9 0 0 Z" fill="url(#leafDarkGrad)" />
+              <path d="M 0 -2 C 0 -20 0 -38 0 -57" fill="none" stroke="#668b59" stroke-width="1.05" opacity="0.45" />
+              <path d="M 0 -16 C -6 -22 -10 -26 -12 -31 M 0 -28 C -5 -33 -9 -37 -11 -42 M 0 -16 C 6 -22 10 -26 12 -31 M 0 -28 C 5 -33 9 -37 11 -42" fill="none" stroke="#527548" stroke-width="0.65" opacity="0.32" />
+            </g>
+            <!-- Terminal serrated leaflet -->
+            <g class="leaflet-shape" id="leafletR3" transform="translate(92, -8) rotate(72)">
+              <path d="M 0 0 C -11 -9 -20 -22 -23 -33 L -26 -37 L -23 -41 C -25 -48 -23 -56 -19 -62 L -21 -66 L -17 -69 C -15 -76 -11 -82 -6 -87 L -3 -92 L 0 -96 L 3 -92 L 6 -87 C 11 -82 16 -75 18 -68 L 21 -65 L 18 -61 C 22 -55 24 -47 22 -39 L 25 -35 L 22 -31 C 19 -20 11 -8 0 0 Z" fill="url(#leafUpperGrad)" />
+              <path d="M 0 -2 C 1 -26 1 -58 0 -92" fill="none" stroke="#85ab74" stroke-width="1.25" opacity="0.58" />
+              <path d="M -1 -15 C -8 -21 -15 -27 -20 -35 M -1 -30 C -9 -37 -16 -44 -21 -52 M -1 -45 C -8 -52 -14 -59 -18 -66 M -1 -60 C -7 -66 -12 -72 -15 -78 M 1 -16 C 8 -22 15 -28 20 -36 M 1 -31 C 9 -38 16 -45 20 -53 M 1 -46 C 8 -53 14 -60 18 -67 M 1 -61 C 7 -67 12 -73 14 -79" fill="none" stroke="#789f69" stroke-width="0.7" opacity="0.4" />
+              <path d="M 0 0 C 11 -8 19 -20 22 -31 L 25 -35 L 22 -39 C 24 -47 22 -55 18 -61 L 21 -65 L 18 -68 C 16 -75 11 -82 6 -87 L 3 -92 L 0 -96" fill="none" stroke="url(#leafRimGrad)" stroke-width="0.95" />
+            </g>
+          </g>
+
+          <!-- Main Curved Organic Stem -->
+          <path id="stemBasePath"
+                d="M 294 764 C 280 680 282 595 294 522 C 306 448 318 378 300 294"
+                fill="none"
+                stroke="url(#stemMainGrad)"
+                stroke-width="10.5"
+                stroke-linecap="round" />
+
+          <!-- Subtle burgundy-rose tint toward upper pedicel -->
+          <path id="stemTintPath"
+                d="M 294 764 C 280 680 282 595 294 522 C 306 448 318 378 300 294"
+                fill="none"
+                stroke="url(#stemBlushGrad)"
+                stroke-width="10.5"
+                stroke-linecap="round" />
+
+          <!-- Fine sunlit highlight ridge along stem -->
+          <path id="stemLightPath"
+                d="M 296.5 764 C 282.5 680 284.5 595 296.5 522 C 308.5 448 320.5 378 302.5 294"
+                fill="none"
+                stroke="url(#stemHighlightGrad)"
+                stroke-width="2.1"
+                stroke-linecap="round" />
+
+          <!-- Delicate Rose Thorns -->
+          <path class="thorn-shape" id="thorn1" d="M 284 624 C 275 621 268 622 264 626 C 271 628 278 632 284 636 Z" fill="url(#thornGrad)" />
+          <path class="thorn-shape" id="thorn2" d="M 301 495 C 310 492 318 492 322 496 C 315 498 308 502 300 506 Z" fill="url(#thornGrad)" />
+          <path class="thorn-shape" id="thorn3" d="M 306 392 C 298 389 291 389 287 393 C 294 394 300 397 306 401 Z" fill="url(#thornGrad)" />
+
+          <!-- Sculpted Urn-Shaped Calyx / Receptacle connecting stem seamlessly into the flower -->
+          <g class="calyx-cup" id="calyxCup" transform="translate(300, 294)">
+            <path d="M -5.4 28 C -6 16 -14 9 -24 1 C -29 -4 -31 -11 -28 -16 C -16 -9 16 -9 28 -16 C 31 -11 29 -4 24 1 C 14 9 6 16 5.4 28 Z" fill="url(#calyxGrad)" />
+            <ellipse cx="0" cy="-12" rx="25" ry="6" fill="#182b1a" opacity="0.55" />
+            <path d="M -21 -2 C -12 7 -4 14 -3 25" fill="none" stroke="#85ab74" stroke-width="1.2" opacity="0.34" />
+            <path d="M 19 -3 C 11 7 4 14 3 25" fill="none" stroke="#0d190f" stroke-width="1.6" opacity="0.38" />
+          </g>
+        </svg>
+
+        <!-- 3D Sculpted Pink English Rose Head (built procedurally by JS) -->
+        <div class="rose-head-anchor" id="roseHeadAnchor">
+          <div class="rose-inner-halo" aria-hidden="true"></div>
+          <div class="rose-head-3d" id="roseHead3d">
+            <div class="rose-core-base" aria-hidden="true"></div>
+            <svg class="rose-stamens" id="roseStamens" viewBox="-24 -24 48 48" aria-hidden="true">
+              <circle cx="0" cy="0" r="18" fill="url(#stamenGlow)" opacity="0.45" />
+            </svg>
+            <!-- Sepals & 37 double-sided petals injected here by RoseBuilder -->
+          </div>
+          <div class="touch-ripple" id="touchRipple" aria-hidden="true"></div>
+          <button class="rose-hit-zone" id="roseHitZone" type="button" aria-label="Interact with the rose"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delicate 3D Butterflies Layer -->
+    <div class="butterfly-layer" id="butterflyLayer" aria-hidden="true"></div>
+
+    <!-- Foreground Falling Rose Petals Canvas -->
+    <canvas id="fallingPetalsCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+    <!-- Atmospheric Vignette & Subtle Film Grain -->
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain-overlay" aria-hidden="true"></div>
+
+    <!-- Refined Editorial Typography -->
+    <header class="title-overlay" id="titleOverlay">
+      <h1 class="title-main">Bloom beautifully</h1>
+      <p class="title-subtitle">Every flower blooms in its own time.</p>
+    </header>
+
+    <!-- Minimal Control Bar -->
+    <nav class="controls" id="controlsBar" aria-label="Experience controls">
+      <button class="control-btn" id="btnReplay" type="button" aria-label="Bloom again">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>Bloom Again</span>
+      </button>
+
+      <button class="control-btn" id="btnPetals" type="button" aria-label="Release falling petals">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3c4.2 3.2 6.5 7.4 5.5 11.4-.9 3.6-3.7 5.6-5.5 6.6-1.8-1-4.6-3-5.5-6.6C5.5 10.4 7.8 6.2 12 3Z" />
+          <path d="M12 8v10" />
+        </svg>
+        <span>Falling Petals</span>
+      </button>
+
+      <button class="control-btn" id="btnMusic" type="button" aria-pressed="false" aria-label="Toggle ambient music">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11 5L6 9H3v6h3l5 4V5Z" />
+          <path class="audio-wave" d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path class="audio-wave" d="M18.8 5.8a9 9 0 0 1 0 12.4" />
+          <path class="audio-slash" d="M16 9l5 6M21 9l-5 6" />
+        </svg>
+        <span id="musicLabel">Music</span>
+      </button>
+
+      <button class="control-btn" id="btnPause" type="button" aria-pressed="false" aria-label="Pause animation">
+        <svg id="pauseIcon" viewBox="0 0 24 24" aria-hidden="true">
+          <line x1="9" y1="6" x2="9" y2="18" />
+          <line x1="15" y1="6" x2="15" y2="18" />
+        </svg>
+        <span id="pauseLabel">Pause</span>
+      </button>
+    </nav>
+
+    <div class="sr-only" id="sceneAnnouncer" aria-live="polite"></div>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ===================================================================
+         UTILITIES & EASING FUNCTIONS
+      =================================================================== */
+      const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const mapRange = (v, inMin, inMax, outMin = 0, outMax = 1) =>
+        outMin + clamp((v - inMin) / (inMax - inMin)) * (outMax - outMin);
+
+      // Deterministic pseudo-random helper so rose petal layout stays museum-grade
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+      const easeInOutCubic = (t) =>
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
+      const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
+      const easeOutBackSoft = (t) => {
+        const c1 = 0.62;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const SVG_NS = "http://www.w3.org/2000/svg";
+
+      function createSvgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, String(v));
+        }
+        return el;
+      }
+
+      /* ===================================================================
+         SHARED TIMING CONSTANTS (Storyboard in seconds)
+      =================================================================== */
+      const TIMELINE = {
+        SCENE_GROWING: 2.1,
+        SCENE_BLOOMING: 5.2,
+        SCENE_FULL_BLOOM: 11.4,
+        SCENE_ETERNAL: 14.6,
+        STEM_START: 0.75,
+        STEM_END: 4.55,
+      };
+
+      /* ===================================================================
+         GLOBAL RUNTIME REFERENCES
+      =================================================================== */
+      const rootStyle = document.documentElement.style;
+      const experienceEl = document.getElementById("experience");
+      const stageAnchor = document.getElementById("stageAnchor");
+      const flowerSway = document.getElementById("flowerSway");
+      const roseHeadAnchor = document.getElementById("roseHeadAnchor");
+      const roseHead3d = document.getElementById("roseHead3d");
+      const roseStamens = document.getElementById("roseStamens");
+      const roseHitZone = document.getElementById("roseHitZone");
+      const touchRipple = document.getElementById("touchRipple");
+      const titleOverlay = document.getElementById("titleOverlay");
+      const controlsBar = document.getElementById("controlsBar");
+      const sceneAnnouncer = document.getElementById("sceneAnnouncer");
+
+      const stemBasePath = document.getElementById("stemBasePath");
+      const stemTintPath = document.getElementById("stemTintPath");
+      const stemLightPath = document.getElementById("stemLightPath");
+      const calyxCup = document.getElementById("calyxCup");
+      const thorns = [
+        { el: document.getElementById("thorn1"), at: 0.28 },
+        { el: document.getElementById("thorn2"), at: 0.54 },
+        { el: document.getElementById("thorn3"), at: 0.77 },
+      ];
+      const leafRig = {
+        left: {
+          group: document.getElementById("leafLeft"),
+          leaflets: [
+            { el: document.getElementById("leafletL1"), baseRot: -32, start: 2.95, dur: 1.35 },
+            { el: document.getElementById("leafletL2"), baseRot: -132, start: 3.12, dur: 1.25 },
+            { el: document.getElementById("leafletL3"), baseRot: -78, start: 2.75, dur: 1.55 },
+          ],
+          groupStart: 2.65,
+          groupDur: 1.65,
+          anchor: { x: 292, y: 540 },
+          closedAngle: 28,
+        },
+        right: {
+          group: document.getElementById("leafRight"),
+          leaflets: [
+            { el: document.getElementById("leafletR1"), baseRot: 26, start: 3.65, dur: 1.3 },
+            { el: document.getElementById("leafletR2"), baseRot: 126, start: 3.82, dur: 1.2 },
+            { el: document.getElementById("leafletR3"), baseRot: 72, start: 3.45, dur: 1.5 },
+          ],
+          groupStart: 3.35,
+          groupDur: 1.6,
+          anchor: { x: 305.5, y: 448 },
+          closedAngle: -28,
+        },
+      };
+
+      const btnReplay = document.getElementById("btnReplay");
+      const btnPetals = document.getElementById("btnPetals");
+      const btnMusic = document.getElementById("btnMusic");
+      const btnPause = document.getElementById("btnPause");
+      const musicLabel = document.getElementById("musicLabel");
+      const pauseLabel = document.getElementById("pauseLabel");
+      const pauseIcon = document.getElementById("pauseIcon");
+
+      const pointer = {
+        x: window.innerWidth * 0.5,
+        y: window.innerHeight * 0.4,
+        normX: 0,
+        normY: 0,
+        active: false,
+      };
+
+      let viewport = {
+        w: window.innerWidth,
+        h: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        isMobile: window.innerWidth < 720,
+      };
+
+      function updateResponsiveLayout() {
+        viewport.w = window.innerWidth;
+        viewport.h = window.innerHeight;
+        viewport.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewport.isMobile = viewport.w < 720;
+
+        const isShortLandscape = viewport.h <= 540 && viewport.w > viewport.h;
+        let scale;
+        if (isShortLandscape) {
+          scale = clamp((viewport.h * 1.06) / 760, 0.48, 0.85);
+          stageAnchor.style.left = "64%";
+        } else {
+          const heightScale = (viewport.h * 0.99) / 760;
+          const widthScale = (viewport.w * 0.96) / 510;
+          scale = clamp(Math.min(heightScale, widthScale), 0.54, 1.16);
+          stageAnchor.style.left = "50%";
+        }
+        rootStyle.setProperty("--stage-scale", scale.toFixed(4));
+      }
+
+      /* ===================================================================
+         1. ROSE BUILDER — Sculpted Double-Sided English Rose (37 petals + 5 sepals)
+      =================================================================== */
+      const RoseBuilder = (() => {
+        const petals = [];
+        const sepals = [];
+
+        /**
+         * Generates an authentic sculpted English-rose petal path with:
+         * - Narrow pinched claw base at (50, 97)
+         * - Broad curved rounded shoulders swelling near 35% height
+         * - Gently ruffled / subtly notched upper lip
+         * - Organic slight asymmetry seeded per petal
+         */
+        function buildPetalPath(rng, variant) {
+          const notch = (rng() * 5.2 + (variant === "outer" ? 2.4 : 0.8)).toFixed(2);
+          const asymL = (rng() - 0.5) * 4.5;
+          const asymR = (rng() - 0.5) * 4.5;
+          const ruffleL = (rng() - 0.45) * 3.4;
+          const ruffleR = (rng() - 0.45) * 3.4;
+          const shoulderY = lerp(26, 38, rng());
+          const topY = lerp(6, 11, rng());
+
+          const p = [
+            `M 44 98`,
+            `C 31 85, ${(14 + asymL).toFixed(1)} 67, ${(8 + asymL * 0.6).toFixed(1)} ${(shoulderY + 12).toFixed(1)}`,
+            `C ${(4 + asymL * 0.4).toFixed(1)} ${(shoulderY - 12).toFixed(1)}, ${(17 + ruffleL).toFixed(1)} ${(topY + 4).toFixed(1)}, ${(36 + ruffleL * 0.5).toFixed(1)} ${(topY - 1).toFixed(1)}`,
+            `C ${(43 + ruffleL * 0.25).toFixed(1)} ${(topY - 2.6).toFixed(1)}, 47 ${(topY + Number(notch) * 0.45).toFixed(1)}, 50 ${(topY + Number(notch)).toFixed(1)}`,
+            `C 53 ${(topY + Number(notch) * 0.45).toFixed(1)}, ${(57 + ruffleR * 0.25).toFixed(1)} ${(topY - 2.6).toFixed(1)}, ${(64 + ruffleR * 0.5).toFixed(1)} ${(topY - 1).toFixed(1)}`,
+            `C ${(83 + ruffleR).toFixed(1)} ${(topY + 4).toFixed(1)}, ${(96 + asymR * 0.4).toFixed(1)} ${(shoulderY - 12).toFixed(1)}, ${(92 + asymR * 0.6).toFixed(1)} ${(shoulderY + 12).toFixed(1)}`,
+            `C ${(86 + asymR).toFixed(1)} 67, 69 85, 56 98`,
+            `C 52 100.5, 48 100.5, 44 98 Z`,
+          ];
+          return {
+            body: p.join(" "),
+            crest: `M ${(22 + ruffleL * 0.5).toFixed(1)} ${(topY + 8).toFixed(1)} C ${(34 + ruffleL * 0.3).toFixed(1)} ${(topY - 0.5).toFixed(1)}, 45 ${(topY + Number(notch) * 0.55).toFixed(1)}, 50 ${(topY + Number(notch) + 0.6).toFixed(1)} C 55 ${(topY + Number(notch) * 0.55).toFixed(1)}, ${(66 + ruffleR * 0.3).toFixed(1)} ${(topY - 0.5).toFixed(1)}, ${(78 + ruffleR * 0.5).toFixed(1)} ${(topY + 8).toFixed(1)}`,
+            veins: `M 50 94 C 49.5 68, 49.8 40, 50 ${topY + 10} M 47.5 92 C 38 69, 28 48, 22 25 M 52.5 92 C 62 69, 72 48, 78 25 M 46 90 C 33 73, 21 58, 15 41 M 54 90 C 67 73, 79 58, 85 41 M 48.5 88 C 44 63, 39 40, 36 16 M 51.5 88 C 56 63, 61 40, 64 16`,
+          };
+        }
+
+        function createPetalFaceSvg(shape, fillGradId, isInner, hasRimGlow) {
+          const svg = createSvgEl("svg", {
+            viewBox: "0 0 100 100",
+            preserveAspectRatio: "none",
+          });
+
+          // Main sculpted petal fill
+          svg.appendChild(createSvgEl("path", {
+            d: shape.body,
+            fill: `url(#${fillGradId})`,
+          }));
+
+          // Side curvature shading for rounded velvet volume
+          svg.appendChild(createSvgEl("path", {
+            d: shape.body,
+            fill: "url(#petalCupShade)",
+            opacity: isInner ? "0.78" : "0.9",
+          }));
+
+          // Delicate organic translucent veins
+          svg.appendChild(createSvgEl("path", {
+            d: shape.veins,
+            fill: "none",
+            stroke: isInner ? "#f7d9e2" : "#7e304a",
+            "stroke-width": isInner ? "0.58" : "0.65",
+            "stroke-linecap": "round",
+            opacity: isInner ? "0.24" : "0.2",
+          }));
+
+          // Subtle luminous rolled upper edge highlight
+          const rim = createSvgEl("path", {
+            d: shape.crest,
+            fill: "none",
+            stroke: "url(#petalRimWarm)",
+            "stroke-width": isInner ? "1.6" : "1.1",
+            "stroke-linecap": "round",
+          });
+          if (hasRimGlow) {
+            rim.classList.add("petal-rim-highlight");
+          } else {
+            rim.setAttribute("opacity", isInner ? "0.52" : "0.34");
+          }
+          svg.appendChild(rim);
+
+          return svg;
+        }
+
+        function buildStamens() {
+          const rng = mulberry32(4207);
+          const count = 24;
+          for (let i = 0; i < count; i++) {
+            const angle = (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.25;
+            const len = 3.2 + rng() * 5.8;
+            const x2 = Math.cos(angle) * len;
+            const y2 = Math.sin(angle) * len;
+            const cx = Math.cos(angle + 0.28) * (len * 0.52);
+            const cy = Math.sin(angle + 0.28) * (len * 0.52);
+
+            roseStamens.appendChild(createSvgEl("path", {
+              d: `M 0 0 Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+              fill: "none",
+              stroke: "#c89755",
+              "stroke-width": "0.75",
+              opacity: (0.45 + rng() * 0.35).toFixed(2),
+            }));
+            roseStamens.appendChild(createSvgEl("circle", {
+              cx: x2.toFixed(1),
+              cy: y2.toFixed(1),
+              r: (0.85 + rng() * 0.65).toFixed(2),
+              fill: i % 3 === 0 ? "#ffe6b3" : "#d6ad68",
+              opacity: (0.65 + rng() * 0.3).toFixed(2),
+            }));
+          }
+        }
+
+        function buildSepals() {
+          const rng = mulberry32(9913);
+          const sepalCount = 5;
+          for (let i = 0; i < sepalCount; i++) {
+            const azimuth = i * (360 / sepalCount) + 18 + (rng() - 0.5) * 8;
+            const width = 34 + rng() * 6;
+            const height = 94 + rng() * 14;
+            const radius = 28 + rng() * 3;
+
+            const anchor = document.createElement("div");
+            anchor.className = "petal-anchor";
+            anchor.style.transform = `translateZ(-3px) rotateZ(${azimuth.toFixed(2)}deg) translateY(${(-radius).toFixed(2)}px)`;
+
+            const hinge = document.createElement("div");
+            hinge.className = "petal-hinge";
+            hinge.style.width = `${width}px`;
+            hinge.style.height = `${height}px`;
+            hinge.style.marginLeft = `${-width / 2}px`;
+
+            const d = `M 36 100 C 18 76, 16 52, 34 30 L 24 26 L 38 18 C 44 10, 48 4, 50 0 C 52 4, 56 10, 62 18 L 76 26 L 66 30 C 84 52, 82 76, 64 100 Z`;
+            const veinD = `M 50 96 C 50 64, 50 32, 50 6 M 50 74 C 38 64, 30 56, 26 48 M 50 74 C 62 64, 70 56, 74 48`;
+
+            const makeFace = (gradId, strokeColor) => {
+              const svg = createSvgEl("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none" });
+              svg.appendChild(createSvgEl("path", { d, fill: `url(#${gradId})` }));
+              svg.appendChild(createSvgEl("path", {
+                d: veinD,
+                fill: "none",
+                stroke: strokeColor,
+                "stroke-width": "0.9",
+                opacity: "0.35",
+              }));
+              return svg;
+            };
+
+            const innerFace = document.createElement("div");
+            innerFace.className = "petal-face petal-face--inner";
+            innerFace.appendChild(makeFace("sepalInnerGrad", "#8fb37b"));
+
+            const outerFace = document.createElement("div");
+            outerFace.className = "petal-face petal-face--outer";
+            outerFace.appendChild(makeFace("sepalOuterGrad", "#6c915e"));
+
+            hinge.appendChild(innerFace);
+            hinge.appendChild(outerFace);
+            anchor.appendChild(hinge);
+            roseHead3d.appendChild(anchor);
+
+            sepals.push({
+              hinge,
+              closedTilt: -102 + (rng() - 0.5) * 4,
+              openTilt: 24 + rng() * 14,
+              closedScaleY: 0.72,
+              openScaleY: 1.0,
+              startTime: 5.15 + i * 0.14 + rng() * 0.15,
+              duration: 1.9 + rng() * 0.45,
+              phase: rng() * Math.PI * 2,
+            });
+          }
+        }
+
+        function buildPetals() {
+          const rng = mulberry32(202612);
+
+          /**
+           * Concentric English-rose whorls ordered from inner spiral heart to outer guard petals.
+           * Opening order is reversed: outer guard petals peel open first, gradually revealing the heart!
+           */
+          const whorls = [
+            {
+              name: "heart",
+              count: 6,
+              r: [5, 8],
+              z: [6, 9],
+              w: [42, 50],
+              h: [46, 54],
+              closedTilt: [-115, -108],
+              openTilt: [-82, -67],
+              closedScale: 0.72,
+              openScale: 0.98,
+              twist: [6, 12],
+              startBase: 9.0,
+              startSpread: 1.2,
+              dur: [1.9, 2.35],
+              innerGrad: "petalInnerHeart",
+              outerGrad: "petalOuterHeart",
+              offsetDeg: 8,
+            },
+            {
+              name: "inner",
+              count: 7,
+              r: [10, 14],
+              z: [4, 6],
+              w: [58, 68],
+              h: [62, 72],
+              closedTilt: [-113, -105],
+              openTilt: [-67, -53],
+              closedScale: 0.78,
+              openScale: 1.0,
+              twist: [-7, 9],
+              startBase: 7.9,
+              startSpread: 1.25,
+              dur: [2.05, 2.55],
+              innerGrad: "petalInnerInner",
+              outerGrad: "petalOuterInner",
+              offsetDeg: 34,
+            },
+            {
+              name: "mid",
+              count: 8,
+              r: [15, 19],
+              z: [2, 4],
+              w: [76, 88],
+              h: [74, 86],
+              closedTilt: [-110, -103],
+              openTilt: [-49, -36],
+              closedScale: 0.81,
+              openScale: 1.02,
+              twist: [-6, 6],
+              startBase: 6.9,
+              startSpread: 1.25,
+              dur: [2.15, 2.65],
+              innerGrad: "petalInnerMid",
+              outerGrad: "petalOuterMid",
+              offsetDeg: 19,
+            },
+            {
+              name: "outer",
+              count: 8,
+              r: [20, 25],
+              z: [0, 2],
+              w: [94, 110],
+              h: [88, 102],
+              closedTilt: [-107, -100],
+              openTilt: [-33, -21],
+              closedScale: 0.84,
+              openScale: 1.05,
+              twist: [-5, 5],
+              startBase: 6.05,
+              startSpread: 1.15,
+              dur: [2.25, 2.75],
+              innerGrad: "petalInnerOuter",
+              outerGrad: "petalOuterOuter",
+              offsetDeg: 43,
+            },
+            {
+              name: "guard",
+              count: 8,
+              r: [25, 30],
+              z: [-2, 0],
+              w: [110, 126],
+              h: [98, 112],
+              closedTilt: [-103, -96],
+              openTilt: [-17, -6],
+              closedScale: 0.86,
+              openScale: 1.08,
+              twist: [-4, 4],
+              startBase: 5.4,
+              startSpread: 1.05,
+              dur: [2.35, 2.85],
+              innerGrad: "petalInnerGuard",
+              outerGrad: "petalOuterGuard",
+              offsetDeg: 0,
+            },
+          ];
+
+          whorls.forEach((whorl, wIdx) => {
+            for (let i = 0; i < whorl.count; i++) {
+              // Slight organic golden-angle drift prevents mechanical symmetry
+              const azimuth =
+                whorl.offsetDeg +
+                (i * 360) / whorl.count +
+                (rng() - 0.5) * 14;
+              const radius = lerp(whorl.r[0], whorl.r[1], rng());
+              const zLift = lerp(whorl.z[0], whorl.z[1], rng());
+              const width = lerp(whorl.w[0], whorl.w[1], rng());
+              const height = lerp(whorl.h[0], whorl.h[1], rng());
+              const twistZ = lerp(whorl.twist[0], whorl.twist[1], rng());
+              const closedTilt = lerp(whorl.closedTilt[0], whorl.closedTilt[1], rng());
+              const openTilt = lerp(whorl.openTilt[0], whorl.openTilt[1], rng());
+              const startTime = whorl.startBase + (i / whorl.count) * whorl.startSpread * 0.48 + rng() * whorl.startSpread * 0.62;
+              const duration = lerp(whorl.dur[0], whorl.dur[1], rng());
+
+              const anchor = document.createElement("div");
+              anchor.className = "petal-anchor";
+              anchor.style.transform =
+                `translateZ(${zLift.toFixed(2)}px) rotateZ(${azimuth.toFixed(2)}deg) translateY(${(-radius).toFixed(2)}px)`;
+
+              const hinge = document.createElement("div");
+              hinge.className = "petal-hinge";
+              hinge.style.width = `${width.toFixed(1)}px`;
+              hinge.style.height = `${height.toFixed(1)}px`;
+              hinge.style.marginLeft = `${(-width / 2).toFixed(1)}px`;
+
+              const shape = buildPetalPath(rng, whorl.name);
+              const hasRimGlow = wIdx >= 2 && i % 2 === 0;
+
+              const innerFace = document.createElement("div");
+              innerFace.className = "petal-face petal-face--inner";
+              innerFace.appendChild(createPetalFaceSvg(shape, whorl.innerGrad, true, hasRimGlow));
+
+              const outerFace = document.createElement("div");
+              outerFace.className = "petal-face petal-face--outer";
+              outerFace.appendChild(createPetalFaceSvg(shape, whorl.outerGrad, false, wIdx >= 3 && i % 2 === 1));
+
+              hinge.appendChild(innerFace);
+              hinge.appendChild(outerFace);
+              anchor.appendChild(hinge);
+              roseHead3d.appendChild(anchor);
+
+              petals.push({
+                hinge,
+                whorlIndex: wIdx,
+                closedTilt,
+                openTilt,
+                closedScale: whorl.closedScale,
+                openScale: whorl.openScale,
+                twistZ,
+                startTime,
+                duration,
+                phase: rng() * Math.PI * 2,
+                breathAmp: 0.75 + rng() * 1.15,
+                breathFreq: 0.42 + rng() * 0.36,
+              });
+            }
+          });
+        }
+
+        function init() {
+          buildStamens();
+          buildSepals();
+          buildPetals();
+        }
+
+        function update(elapsed, ambientTime, reactionPulse) {
+          // Update curling sepals
+          for (let i = 0; i < sepals.length; i++) {
+            const s = sepals[i];
+            const p = easeInOutCubic(mapRange(elapsed, s.startTime, s.startTime + s.duration));
+            const breath = Math.sin(ambientTime * 0.55 + s.phase) * (1.2 * p);
+            const tilt = lerp(s.closedTilt, s.openTilt, p) + breath + reactionPulse * 4.5;
+            const scaleY = lerp(s.closedScaleY, s.openScaleY, p);
+            s.hinge.style.transform = `rotateX(${tilt.toFixed(2)}deg) scaleY(${scaleY.toFixed(3)})`;
+          }
+
+          // Update all 37 double-sided petals
+          for (let i = 0; i < petals.length; i++) {
+            const pt = petals[i];
+            const raw = mapRange(elapsed, pt.startTime, pt.startTime + pt.duration);
+            const eased = easeOutBackSoft(raw);
+            // Smooth gentle organic breath only as/after petal opens
+            const breathStrength = clamp(raw * 1.2);
+            const breath =
+              Math.sin(ambientTime * pt.breathFreq + pt.phase) * pt.breathAmp * breathStrength +
+              Math.sin(ambientTime * pt.breathFreq * 0.57 + pt.phase * 1.7) * 0.42 * breathStrength;
+            const reaction = reactionPulse * (pt.whorlIndex * 1.45 + 1.8) * Math.sin(pt.phase + ambientTime * 2.5);
+
+            const tilt = lerp(pt.closedTilt, pt.openTilt, eased) + breath + reaction;
+            const scale = lerp(pt.closedScale, pt.openScale, clamp(easeOutCubic(raw)));
+            const roll = pt.twistZ * (1 - clamp(raw) * 0.45) + breath * 0.25;
+            const scaleX = lerp(0.84, 1.0, clamp(easeOutCubic(raw)));
+
+            pt.hinge.style.transform =
+              `rotateX(${tilt.toFixed(2)}deg) rotateZ(${roll.toFixed(2)}deg) scale3d(${scaleX.toFixed(3)}, ${scale.toFixed(3)}, 1)`;
+          }
+
+          // Reveal subtle golden stamens deep inside the heart as inner whorls open
+          const stamenReveal = easeInOutSine(mapRange(elapsed, 9.2, 12.6));
+          roseStamens.style.opacity = (stamenReveal * 0.92).toFixed(3);
+          roseStamens.style.transform = `translateZ(3px) scale(${(0.55 + stamenReveal * 0.45).toFixed(3)})`;
+        }
+
+        return { init, update };
+      })();
+
+      /* ===================================================================
+         2. STEM, THORNS, CALYX & COMPOUND LEAVES CONTROLLER
+      =================================================================== */
+      const StemController = (() => {
+        const stemLength = stemBasePath.getTotalLength();
+
+        function init() {
+          [stemBasePath, stemTintPath, stemLightPath].forEach((path) => {
+            path.style.strokeDasharray = `${stemLength} ${stemLength}`;
+            path.style.strokeDashoffset = `${stemLength}`;
+          });
+        }
+
+        function updateLeafSpray(spray, elapsed, ambientTime, reactionPulse) {
+          const gp = easeOutCubic(mapRange(elapsed, spray.groupStart, spray.groupStart + spray.groupDur));
+          const sway = Math.sin(ambientTime * 0.48 + spray.anchor.y * 0.01) * 1.6 * gp + reactionPulse * 2.4;
+          const groupRot = lerp(spray.closedAngle, 0, gp) + sway;
+          const groupScale = lerp(0.18, 1, gp);
+
+          spray.group.setAttribute(
+            "transform",
+            `translate(${spray.anchor.x}, ${spray.anchor.y}) rotate(${groupRot.toFixed(2)}) scale(${groupScale.toFixed(3)})`
+          );
+          spray.group.style.opacity = clamp(gp * 1.45).toFixed(3);
+
+          spray.leaflets.forEach((lf, idx) => {
+            const lp = easeOutQuart(mapRange(elapsed, lf.start, lf.start + lf.dur));
+            const unfoldRot = lerp(lf.baseRot * 0.45, lf.baseRot, lp) + Math.sin(ambientTime * 0.65 + idx * 1.2) * 1.1 * lp;
+            const sc = lerp(0.22, 1, lp);
+            const tx = lf.el.id.includes("3") ? (lf.el.id.includes("L") ? -96 : 92) : (lf.el.id.includes("L1") ? -52 : lf.el.id.includes("L2") ? -44 : lf.el.id.includes("R1") ? 46 : 42);
+            const ty = lf.el.id.includes("L3") ? -2 : lf.el.id.includes("L1") ? -8 : lf.el.id.includes("L2") ? -6 : lf.el.id.includes("R3") ? -8 : lf.el.id.includes("R1") ? -11 : -9;
+            lf.el.setAttribute("transform", `translate(${tx}, ${ty}) rotate(${unfoldRot.toFixed(2)}) scale(${sc.toFixed(3)})`);
+          });
+        }
+
+        function update(elapsed, ambientTime, reactionPulse) {
+          const growRaw = mapRange(elapsed, TIMELINE.STEM_START, TIMELINE.STEM_END);
+          const grow = easeInOutCubic(growRaw);
+          const dashOffset = stemLength * (1 - grow);
+
+          stemBasePath.style.strokeDashoffset = dashOffset.toFixed(2);
+          stemTintPath.style.strokeDashoffset = dashOffset.toFixed(2);
+          stemLightPath.style.strokeDashoffset = dashOffset.toFixed(2);
+
+          // Exact moving tip of the stem so the bud rides along seamlessly!
+          const tipPoint = stemBasePath.getPointAtLength(stemLength * grow);
+          const prevPoint = stemBasePath.getPointAtLength(Math.max(0, stemLength * grow - 10));
+          const stemAngleRad = Math.atan2(tipPoint.y - prevPoint.y, tipPoint.x - prevPoint.x);
+          const stemAngleDeg = (stemAngleRad * 180) / Math.PI + 90; // 0 deg when pointing straight up
+
+          // Subtle organic head tilt from side profile to serene 3/4 portrait
+          const headOpenTilt = lerp(34, 52, easeInOutSine(mapRange(elapsed, TIMELINE.SCENE_BLOOMING, TIMELINE.SCENE_FULL_BLOOM)));
+          const microTilt = Math.sin(ambientTime * 0.34) * 1.4 + pointer.normY * 2.4;
+          rootStyle.setProperty("--rose-tilt", `${(headOpenTilt + microTilt).toFixed(2)}deg`);
+
+          // Bud swelling scale & appearance as stem grows past 55%
+          const budAppear = easeOutCubic(mapRange(growRaw, 0.56, 1.0));
+          const swell = easeInOutSine(mapRange(elapsed, TIMELINE.SCENE_BLOOMING, TIMELINE.SCENE_FULL_BLOOM));
+          const budScale = lerp(0.18, 0.68, budAppear) + swell * 0.32 + reactionPulse * 0.03;
+
+          const headAngle = stemAngleDeg * (1 - grow * 0.65) + Math.sin(ambientTime * 0.42) * 1.6 + pointer.normX * 2.1;
+
+          // Position calyx directly under the moving stem tip
+          calyxCup.style.opacity = clamp(budAppear * 1.35).toFixed(3);
+          calyxCup.setAttribute(
+            "transform",
+            `translate(${tipPoint.x.toFixed(1)}, ${tipPoint.y.toFixed(1)}) rotate(${(headAngle * 0.55).toFixed(2)}) scale(${lerp(0.32, 1.0, budAppear).toFixed(3)})`
+          );
+
+          // Lock 3D rose head precisely onto the stem receptacle
+          const headOpacity = clamp(budAppear * 1.25);
+          roseHeadAnchor.style.opacity = headOpacity.toFixed(3);
+          roseHeadAnchor.style.pointerEvents = headOpacity > 0.25 ? "auto" : "none";
+          roseHeadAnchor.style.left = `${tipPoint.x.toFixed(1)}px`;
+          roseHeadAnchor.style.top = `${(tipPoint.y - 8).toFixed(1)}px`;
+          roseHeadAnchor.style.transform = `rotate(${(headAngle * 0.5).toFixed(2)}deg) scale(${budScale.toFixed(3)})`;
+
+          // Thorns emerge organically as stem passes their height
+          thorns.forEach((th) => {
+            const p = easeOutCubic(mapRange(growRaw, th.at, th.at + 0.14));
+            th.el.style.opacity = p.toFixed(3);
+          });
+
+          // Compound serrated leaves unfold gradually
+          updateLeafSpray(leafRig.left, elapsed, ambientTime, reactionPulse);
+          updateLeafSpray(leafRig.right, elapsed, ambientTime, reactionPulse);
+        }
+
+        return { init, update };
+      })();
+
+      /* ===================================================================
+         3. AMBIENT PARTICLE SYSTEM (Canvas — Golden & Blush Dust Motes)
+      =================================================================== */
+      const ParticleSystem = (() => {
+        const canvas = document.getElementById("particleCanvas");
+        const ctx = canvas.getContext("2d");
+        let particles = [];
+        let targetCount = 54;
+
+        function makeParticle(randomY = true) {
+          const isGold = Math.random() < 0.54;
+          const isBokeh = Math.random() < 0.18;
+          const targetVy = rand(-15.5, -5.5);
+          return {
+            x: Math.random() * viewport.w,
+            y: randomY ? Math.random() * viewport.h : viewport.h + rand(10, 40),
+            vx: rand(-8, 8),
+            vy: targetVy,
+            targetVy,
+            radius: isBokeh ? rand(2.6, 5.2) : rand(0.9, 2.5),
+            baseAlpha: isBokeh ? rand(0.14, 0.34) : rand(0.28, 0.72),
+            phase: rand(0, Math.PI * 2),
+            twinkleSpeed: rand(0.55, 1.5),
+            driftAmp: rand(8, 28),
+            driftFreq: rand(0.22, 0.65),
+            color: isGold ? "214, 173, 104" : "243, 199, 211",
+            isBokeh,
+            depth: rand(0.45, 1.2),
+          };
+        }
+
+        function resize() {
+          canvas.width = Math.round(viewport.w * viewport.dpr);
+          canvas.height = Math.round(viewport.h * viewport.dpr);
+          ctx.setTransform(viewport.dpr, 0, 0, viewport.dpr, 0, 0);
+
+          targetCount = viewport.isMobile ? 28 : 56;
+          if (particles.length < targetCount) {
+            while (particles.length < targetCount) particles.push(makeParticle(true));
+          } else if (particles.length > targetCount) {
+            particles.length = targetCount;
+          }
+        }
+
+        function burst(originX, originY, count = 16) {
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = rand(28, 92);
+            particles.push({
+              x: originX,
+              y: originY,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 18,
+              radius: rand(1.2, 3.0),
+              baseAlpha: rand(0.55, 0.9),
+              phase: rand(0, Math.PI * 2),
+              twinkleSpeed: rand(1.5, 2.5),
+              driftAmp: rand(4, 14),
+              driftFreq: rand(0.5, 1.0),
+              color: i % 2 === 0 ? "238, 199, 130" : "243, 199, 211",
+              isBokeh: false,
+              depth: 1.0,
+              life: 1.0,
+              maxLife: rand(1.3, 2.3),
+            });
+          }
+        }
+
+        function updateAndDraw(dt, ambientTime, intensity) {
+          ctx.clearRect(0, 0, viewport.w, viewport.h);
+          if (intensity <= 0.01) return;
+
+          const activeMax = Math.floor(targetCount * clamp(0.28 + intensity * 0.85));
+
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            const isBurst = p.life !== undefined;
+
+            if (!isBurst && i >= activeMax) continue;
+
+            if (isBurst) {
+              p.life -= dt / p.maxLife;
+              if (p.life <= 0) {
+                particles.splice(i, 1);
+                continue;
+              }
+              p.vx *= 0.975;
+              p.vy = p.vy * 0.975 - 6 * dt;
+            } else {
+              // Subtle gentle drift toward/around cursor when pointer moves
+              if (pointer.active) {
+                const dx = p.x - pointer.x;
+                const dy = p.y - pointer.y;
+                const distSq = dx * dx + dy * dy;
+                if (distSq < 25600 && distSq > 4) {
+                  const dist = Math.sqrt(distSq);
+                  const push = (1 - dist / 160) * 18 * p.depth;
+                  p.vx += (dx / dist) * push * dt;
+                  p.vy += (dy / dist) * push * dt;
+                }
+              }
+              p.vx *= 0.985;
+              p.vy = lerp(p.vy, p.targetVy, dt * 0.6);
+            }
+
+            p.x += (p.vx + Math.sin(ambientTime * p.driftFreq + p.phase) * p.driftAmp * 0.28) * dt;
+            p.y += p.vy * dt;
+
+            if (!isBurst) {
+              if (p.y < -20) {
+                p.y = viewport.h + 18;
+                p.x = Math.random() * viewport.w;
+              }
+              if (p.x < -30) p.x = viewport.w + 24;
+              if (p.x > viewport.w + 30) p.x = -24;
+            }
+
+            const twinkle = 0.62 + 0.38 * Math.sin(ambientTime * p.twinkleSpeed + p.phase);
+            const alpha = p.baseAlpha * twinkle * intensity * (isBurst ? Math.pow(p.life, 0.85) : 1);
+
+            if (p.isBokeh || p.radius > 2.3) {
+              const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 3.1);
+              g.addColorStop(0, `rgba(${p.color}, ${(alpha * 0.95).toFixed(3)})`);
+              g.addColorStop(0.35, `rgba(${p.color}, ${(alpha * 0.35).toFixed(3)})`);
+              g.addColorStop(1, `rgba(${p.color}, 0)`);
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.radius * 3.1, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.fillStyle = `rgba(${p.color}, ${alpha.toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        function reset() {
+          particles = particles.filter((p) => p.life === undefined);
+        }
+
+        return { resize, burst, updateAndDraw, reset };
+      })();
+
+      /* ===================================================================
+         4. FALLING ORGANIC ROSE PETALS ENGINE (Canvas)
+      =================================================================== */
+      const FallingPetalsSystem = (() => {
+        const canvas = document.getElementById("fallingPetalsCanvas");
+        const ctx = canvas.getContext("2d");
+        const petals = [];
+        let showerTimers = [];
+        let ambientTimer = 2.4;
+        const maxPetals = 48;
+
+        function resize() {
+          canvas.width = Math.round(viewport.w * viewport.dpr);
+          canvas.height = Math.round(viewport.h * viewport.dpr);
+          ctx.setTransform(viewport.dpr, 0, 0, viewport.dpr, 0, 0);
+        }
+
+        function spawnPetal(options = {}) {
+          if (petals.length >= maxPetals) return;
+          const depth = options.depth ?? rand(0.5, 1.15);
+          const x = options.x ?? rand(viewport.w * 0.22, viewport.w * 0.78);
+          const y = options.y ?? rand(-45, -18);
+
+          petals.push({
+            x,
+            y,
+            size: (options.size ?? rand(10, 19)) * depth,
+            vy: rand(26, 48) * (0.65 + depth * 0.42),
+            vxBase: rand(-14, 18),
+            swayAmp: rand(18, 42),
+            swayFreq: rand(0.75, 1.45),
+            rotZ: rand(0, Math.PI * 2),
+            rotSpeed: rand(-0.65, 0.65),
+            tumble: rand(0, Math.PI * 2),
+            tumbleSpeed: rand(1.1, 2.3),
+            curlPhase: rand(0, Math.PI * 2),
+            opacity: rand(0.56, 0.92) * clamp(depth, 0.55, 1),
+            hueShift: rand(-10, 12),
+            age: 0,
+            fadeIn: 0.7,
+            depth,
+          });
+        }
+
+        function triggerShower(count = 15) {
+          const center = viewport.w * (viewport.h <= 540 && viewport.w > viewport.h ? 0.64 : 0.5);
+          for (let i = 0; i < count; i++) {
+            const delay = i * 115 + rand(0, 85);
+            const id = window.setTimeout(() => {
+              showerTimers = showerTimers.filter((t) => t !== id);
+              if (!TimelineController.isPaused()) {
+                spawnPetal({
+                  x: center + rand(-165, 165),
+                  y: rand(viewport.h * 0.08, viewport.h * 0.28),
+                });
+              }
+            }, delay);
+            showerTimers.push(id);
+          }
+        }
+
+        function drawOrganicPetal(p) {
+          const s = p.size;
+          const tumbleCos = Math.cos(p.tumble);
+          const flipScale = Math.max(0.16, Math.abs(tumbleCos));
+          const isBackFace = tumbleCos < 0;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotZ);
+          ctx.scale(1, flipScale);
+
+          // Organic rose petal silhouette with subtle notch
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.85);
+          ctx.bezierCurveTo(-s * 0.85, s * 0.45, -s * 0.98, -s * 0.38, -s * 0.34, -s * 0.82);
+          ctx.quadraticCurveTo(0, -s * 0.64, s * 0.34, -s * 0.82);
+          ctx.bezierCurveTo(s * 0.98, -s * 0.38, s * 0.85, s * 0.45, 0, s * 0.85);
+          ctx.closePath();
+
+          const g = ctx.createLinearGradient(0, s * 0.8, 0, -s * 0.8);
+          if (isBackFace) {
+            g.addColorStop(0, "rgba(116, 42, 68, 0.95)");
+            g.addColorStop(0.55, "rgba(191, 102, 131, 0.95)");
+            g.addColorStop(1, "rgba(238, 190, 205, 0.95)");
+          } else {
+            g.addColorStop(0, "rgba(156, 61, 93, 0.96)");
+            g.addColorStop(0.45, "rgba(218, 132, 160, 0.96)");
+            g.addColorStop(0.85, "rgba(243, 199, 211, 0.96)");
+            g.addColorStop(1, "rgba(252, 234, 240, 0.96)");
+          }
+          ctx.fillStyle = g;
+          ctx.fill();
+
+          // Soft specular rim edge
+          ctx.strokeStyle = isBackFace ? "rgba(243, 199, 211, 0.28)" : "rgba(255, 242, 232, 0.48)";
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+
+          // Gentle mid-vein crease
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.72);
+          ctx.quadraticCurveTo(s * 0.08 * Math.sin(p.curlPhase), 0, 0, -s * 0.62);
+          ctx.strokeStyle = isBackFace ? "rgba(92, 30, 52, 0.25)" : "rgba(255, 240, 244, 0.25)";
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        function updateAndDraw(dt, ambientTime, allowAmbient) {
+          ctx.clearRect(0, 0, viewport.w, viewport.h);
+
+          if (allowAmbient && !prefersReducedMotion) {
+            ambientTimer -= dt;
+            if (ambientTimer <= 0) {
+              const centerX = viewport.w * (viewport.h <= 540 && viewport.w > viewport.h ? 0.64 : 0.5);
+              spawnPetal({
+                x: centerX + rand(-140, 140),
+                y: viewport.h * rand(0.18, 0.34),
+              });
+              ambientTimer = viewport.isMobile ? rand(4.8, 8.2) : rand(3.4, 6.8);
+            }
+          }
+
+          for (let i = petals.length - 1; i >= 0; i--) {
+            const p = petals[i];
+            p.age += dt;
+            const swayX = Math.sin(p.age * p.swayFreq + p.curlPhase) * p.swayAmp * dt;
+            p.x += p.vxBase * dt + swayX;
+            p.y += p.vy * dt * (0.85 + 0.15 * Math.cos(p.tumble));
+            p.rotZ += p.rotSpeed * dt;
+            p.tumble += p.tumbleSpeed * dt;
+
+            const fadeInA = clamp(p.age / p.fadeIn);
+            const fadeOutA = 1 - mapRange(p.y, viewport.h * 0.78, viewport.h + 24);
+            const alpha = p.opacity * fadeInA * fadeOutA;
+
+            if (p.y > viewport.h + 36 || alpha <= 0.01) {
+              petals.splice(i, 1);
+              continue;
+            }
+
+            ctx.globalAlpha = alpha;
+            drawOrganicPetal(p);
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        function clear() {
+          showerTimers.forEach((id) => window.clearTimeout(id));
+          showerTimers = [];
+          petals.length = 0;
+          ambientTimer = 2.6;
+          ctx.clearRect(0, 0, viewport.w, viewport.h);
+        }
+
+        return { resize, triggerShower, spawnPetal, updateAndDraw, clear };
+      })();
+
+      /* ===================================================================
+         5. DELICATE 3D BUTTERFLIES (Smooth Lissajous / Orbiting Flight)
+      =================================================================== */
+      const ButterflySystem = (() => {
+        const container = document.getElementById("butterflyLayer");
+        const butterflies = [];
+
+        function createWingSvg(gradId, isRight) {
+          const svg = createSvgEl("svg", { viewBox: "0 0 26 40", preserveAspectRatio: "xMidYMid meet" });
+          const g = createSvgEl("g", isRight ? {} : { transform: "translate(26, 0) scale(-1, 1)" });
+
+          // Delicate curved forewing
+          g.appendChild(createSvgEl("path", {
+            d: "M 1 17 C 5 8, 15 1, 23 4 C 26 6, 25 14, 19 20 C 13 24, 5 23, 1 20 Z",
+            fill: `url(#${gradId})`,
+          }));
+          // Scalloped hindwing
+          g.appendChild(createSvgEl("path", {
+            d: "M 1 20 C 8 21, 15 24, 17 30 C 18 35, 13 38, 8 36 C 4 33, 2 27, 1 22 Z",
+            fill: `url(#${gradId})`,
+            opacity: "0.92",
+          }));
+          // Gossamer dark veins
+          g.appendChild(createSvgEl("path", {
+            d: "M 2 18 Q 12 11 21 7 M 2 19 Q 11 16 19 15 M 3 21 Q 10 26 14 32 M 2 22 Q 7 29 9 34",
+            fill: "none",
+            stroke: "#4a1c2d",
+            "stroke-width": "0.55",
+            opacity: "0.42",
+          }));
+          // Subtle pearlescent wingtip fleck
+          g.appendChild(createSvgEl("circle", { cx: "20.2", cy: "8.2", r: "0.9", fill: "#fff7f2", opacity: "0.8" }));
+          g.appendChild(createSvgEl("circle", { cx: "13.2", cy: "31.5", r: "0.75", fill: "#fff4ec", opacity: "0.7" }));
+
+          svg.appendChild(g);
+          return svg;
+        }
+
+        function createButterflyEl(gradId) {
+          const el = document.createElement("div");
+          el.className = "butterfly";
+
+          const leftWing = document.createElement("div");
+          leftWing.className = "butterfly-wing butterfly-wing--left";
+          leftWing.appendChild(createWingSvg(gradId, false));
+
+          const rightWing = document.createElement("div");
+          rightWing.className = "butterfly-wing butterfly-wing--right";
+          rightWing.appendChild(createWingSvg(gradId, true));
+
+          const bodySvg = createSvgEl("svg", {
+            class: "butterfly-body",
+            viewBox: "0 0 12 28",
+          });
+          bodySvg.appendChild(createSvgEl("path", {
+            d: "M 6 8 C 4.6 6, 3.6 3, 2.2 1 M 6 8 C 7.4 6, 8.4 3, 9.8 1",
+            fill: "none",
+            stroke: "#361724",
+            "stroke-width": "0.75",
+            "stroke-linecap": "round",
+          }));
+          bodySvg.appendChild(createSvgEl("ellipse", { cx: "6", cy: "16.5", rx: "1.35", ry: "7.2", fill: "#28121c" }));
+          bodySvg.appendChild(createSvgEl("circle", { cx: "6", cy: "8.8", r: "1.3", fill: "#381827" }));
+
+          el.appendChild(leftWing);
+          el.appendChild(rightWing);
+          el.appendChild(bodySvg);
+          container.appendChild(el);
+
+          return { el, leftWing, rightWing };
+        }
+
+        function init() {
+          const specs = [
+            { grad: "wingPearl", scale: 0.92, freqX: 0.22, freqY: 0.31, ampX: 0.28, ampY: 0.16, phase: 0.2, enterDelay: 0 },
+            { grad: "wingGold", scale: 0.72, freqX: 0.18, freqY: 0.27, ampX: 0.34, ampY: 0.19, phase: 2.35, enterDelay: 0.9 },
+            { grad: "wingPearl", scale: 0.62, freqX: 0.26, freqY: 0.21, ampX: 0.22, ampY: 0.13, phase: 4.5, enterDelay: 1.8 },
+          ];
+
+          specs.forEach((spec) => {
+            const dom = createButterflyEl(spec.grad);
+            butterflies.push({
+              ...spec,
+              ...dom,
+              x: viewport.w * 0.5,
+              y: viewport.h * 0.32,
+              prevX: viewport.w * 0.5,
+              prevY: viewport.h * 0.32,
+              flapPhase: Math.random() * Math.PI * 2,
+              scatterX: 0,
+              scatterY: 0,
+              scatterEnergy: 0,
+            });
+          });
+        }
+
+        function scatter() {
+          butterflies.forEach((b, idx) => {
+            const angle = idx * 2.1 + rand(-0.4, 0.4);
+            b.scatterX = Math.cos(angle) * 140;
+            b.scatterY = Math.sin(angle) * 90 - 40;
+            b.scatterEnergy = 1.0;
+          });
+        }
+
+        function update(dt, elapsed, ambientTime) {
+          const isShortLandscape = viewport.h <= 540 && viewport.w > viewport.h;
+          const cx = viewport.w * (isShortLandscape ? 0.64 : 0.5);
+          const cy = viewport.h * (isShortLandscape ? 0.38 : 0.33);
+
+          butterflies.forEach((b, idx) => {
+            const revealStart = TIMELINE.SCENE_FULL_BLOOM - 0.1 + b.enterDelay;
+            const reveal = easeInOutSine(mapRange(elapsed, revealStart, revealStart + 2.4));
+
+            if (reveal <= 0.005 || (viewport.isMobile && idx === 2)) {
+              b.el.style.opacity = "0";
+              return;
+            }
+
+            b.prevX = b.x;
+            b.prevY = b.y;
+
+            const t = ambientTime + b.phase;
+            const ampScale = viewport.isMobile ? 0.72 : 1.0;
+            const targetX = cx + Math.sin(t * b.freqX * Math.PI * 0.9) * viewport.w * b.ampX * ampScale
+              + Math.cos(t * b.freqX * 1.9) * 34 * ampScale;
+            const targetY = cy + Math.sin(t * b.freqY * Math.PI * 0.85 + 0.6) * viewport.h * b.ampY * ampScale
+              + Math.sin(t * 1.65 + b.phase) * 10;
+
+            if (b.scatterEnergy > 0.001) {
+              b.scatterEnergy *= Math.pow(0.28, dt);
+            } else {
+              b.scatterEnergy = 0;
+            }
+
+            b.x = targetX + b.scatterX * b.scatterEnergy;
+            b.y = targetY + b.scatterY * b.scatterEnergy;
+
+            // Gentle banking angle derived from direction of travel
+            const dx = b.x - b.prevX;
+            const dy = b.y - b.prevY;
+            const heading = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+            const clampedHeading = lerp(0, heading, 0.28);
+
+            // Natural flutter-and-glide cadence (burst of wingbeats, then brief rest)
+            const glideWave = Math.sin(ambientTime * 0.82 + b.phase);
+            const speedBoost = b.scatterEnergy * 10;
+            const flapSpeed = (glideWave > -0.45 ? 11.5 : 3.2) + speedBoost;
+            b.flapPhase += flapSpeed * dt;
+            const flapAngle = 14 + (Math.sin(b.flapPhase) * 0.5 + 0.5) * 62;
+
+            // Subtle depth scaling along path
+            const depthScale = b.scale * (0.86 + Math.cos(t * 0.42) * 0.14) * lerp(0.55, 1.0, reveal);
+
+            b.el.style.opacity = (reveal * (0.68 + Math.sin(t * 0.7) * 0.12)).toFixed(3);
+            b.el.style.transform =
+              `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${clampedHeading.toFixed(1)}deg) scale(${depthScale.toFixed(3)})`;
+            b.leftWing.style.transform = `rotateY(${flapAngle.toFixed(1)}deg)`;
+            b.rightWing.style.transform = `rotateY(${(-flapAngle).toFixed(1)}deg)`;
+          });
+        }
+
+        return { init, scatter, update };
+      })();
+
+      /* ===================================================================
+         6. ORIGINAL PROCEDURAL AMBIENT MUSIC ENGINE (Web Audio API)
+      =================================================================== */
+      const AmbientAudioEngine = (() => {
+        let ctx = null;
+        let masterGain = null;
+        let filterNode = null;
+        let reverbNode = null;
+        let droneNodes = [];
+        let chordTimer = null;
+        let chimeTimer = null;
+        let noiseSource = null;
+        let isPlaying = false;
+        let chordIndex = 0;
+
+        // Lush dreamy midnight garden chord progression (Hz)
+        const chords = [
+          [174.61, 220.0, 261.63, 329.63], // Fmaj7
+          [146.83, 220.0, 261.63, 329.63], // Dm9-ish
+          [116.54, 174.61, 220.0, 293.66], // Bbmaj7
+          [130.81, 196.0, 246.94, 329.63], // Cmaj7
+        ];
+
+        // Delicate pentatonic bell droplets
+        const chimes = [349.23, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+
+        function createReverbImpulse(audioCtx, duration = 4.2, decay = 2.6) {
+          const sampleRate = audioCtx.sampleRate;
+          const length = Math.floor(sampleRate * duration);
+          const impulse = audioCtx.createBuffer(2, length, sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = impulse.getChannelData(ch);
+            for (let i = 0; i < length; i++) {
+              const env = Math.pow(1 - i / length, decay);
+              data[i] = (Math.random() * 2 - 1) * env * 0.45;
+            }
+          }
+          return impulse;
+        }
+
+        function initContext() {
+          if (ctx) return;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          ctx = new AudioCtx();
+          masterGain = ctx.createGain();
+          masterGain.gain.value = 0;
+
+          filterNode = ctx.createBiquadFilter();
+          filterNode.type = "lowpass";
+          filterNode.frequency.value = 540;
+          filterNode.Q.value = 0.7;
+
+          reverbNode = ctx.createConvolver();
+          reverbNode.buffer = createReverbImpulse(ctx, 4.4, 2.5);
+
+          const reverbWet = ctx.createGain();
+          reverbWet.gain.value = 0.62;
+
+          filterNode.connect(masterGain);
+          filterNode.connect(reverbNode);
+          reverbNode.connect(reverbWet);
+          reverbWet.connect(masterGain);
+          masterGain.connect(ctx.destination);
+
+          // Ultra-soft filtered breeze bed
+          const bufferSize = ctx.sampleRate * 3;
+          const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          let b0 = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.985 * b0 + white * 0.04;
+            output[i] = b0 * 0.2;
+          }
+          noiseSource = ctx.createBufferSource();
+          noiseSource.buffer = noiseBuffer;
+          noiseSource.loop = true;
+
+          const noiseFilter = ctx.createBiquadFilter();
+          noiseFilter.type = "bandpass";
+          noiseFilter.frequency.value = 420;
+          noiseFilter.Q.value = 0.45;
+
+          const noiseGain = ctx.createGain();
+          noiseGain.gain.value = 0.08;
+
+          noiseSource.connect(noiseFilter);
+          noiseFilter.connect(noiseGain);
+          noiseGain.connect(reverbNode);
+          noiseSource.start();
+
+          // Warm evolving pad voices (4 notes, softly detuned)
+          chords[0].forEach((freq, i) => {
+            const oscA = ctx.createOscillator();
+            const oscB = ctx.createOscillator();
+            const g = ctx.createGain();
+
+            oscA.type = "sine";
+            oscB.type = "triangle";
+            oscA.frequency.value = freq;
+            oscB.frequency.value = freq * 1.0028;
+            g.gain.value = i === 0 ? 0.14 : 0.085;
+
+            oscA.connect(g);
+            oscB.connect(g);
+            g.connect(filterNode);
+
+            oscA.start();
+            oscB.start();
+            droneNodes.push({ oscA, oscB, gain: g });
+          });
+
+          // Slow organic breathing LFO on the lowpass filter
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
+          lfo.type = "sine";
+          lfo.frequency.value = 0.08;
+          lfoGain.gain.value = 210;
+          lfo.connect(lfoGain);
+          lfoGain.connect(filterNode.frequency);
+          lfo.start();
+        }
+
+        function shiftChord() {
+          if (!ctx || !isPlaying) return;
+          chordIndex = (chordIndex + 1) % chords.length;
+          const now = ctx.currentTime;
+          chords[chordIndex].forEach((freq, idx) => {
+            const voice = droneNodes[idx];
+            if (!voice) return;
+            voice.oscA.frequency.setTargetAtTime(freq, now, 2.4);
+            voice.oscB.frequency.setTargetAtTime(freq * 1.0028, now, 2.4);
+          });
+        }
+
+        function playBellNote(freqOverride) {
+          if (!ctx || !isPlaying) return;
+          const now = ctx.currentTime;
+          const freq = freqOverride ?? chimes[Math.floor(Math.random() * chimes.length)];
+
+          const osc = ctx.createOscillator();
+          const overtone = ctx.createOscillator();
+          const env = ctx.createGain();
+
+          osc.type = "sine";
+          overtone.type = "sine";
+          osc.frequency.value = freq;
+          overtone.frequency.value = freq * 2.001;
+
+          const overtoneGain = ctx.createGain();
+          overtoneGain.gain.value = 0.16;
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.085, now + 0.09);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 4.2);
+
+          osc.connect(env);
+          overtone.connect(overtoneGain);
+          overtoneGain.connect(env);
+          env.connect(reverbNode);
+
+          osc.start(now);
+          overtone.start(now);
+          osc.stop(now + 4.35);
+          overtone.stop(now + 4.35);
+        }
+
+        function scheduleChime() {
+          clearTimeout(chimeTimer);
+          if (!isPlaying) return;
+          chimeTimer = window.setTimeout(() => {
+            playBellNote();
+            scheduleChime();
+          }, rand(2800, 6200));
+        }
+
+        function toggle() {
+          initContext();
+          if (!ctx) return false;
+
+          if (!isPlaying) {
+            if (ctx.state === "suspended") ctx.resume();
+            isPlaying = true;
+            masterGain.gain.setTargetAtTime(0.22, ctx.currentTime, 0.9);
+            clearInterval(chordTimer);
+            chordTimer = window.setInterval(shiftChord, 9500);
+            window.setTimeout(() => playBellNote(523.25), 420);
+            scheduleChime();
+          } else {
+            isPlaying = false;
+            masterGain.gain.setTargetAtTime(0.0, ctx.currentTime, 0.55);
+            clearInterval(chordTimer);
+            clearTimeout(chimeTimer);
+          }
+          return isPlaying;
+        }
+
+        function gentleChime() {
+          if (isPlaying) playBellNote(chimes[Math.floor(Math.random() * chimes.length)]);
+        }
+
+        function dispose() {
+          clearInterval(chordTimer);
+          clearTimeout(chimeTimer);
+          if (ctx) {
+            ctx.close().catch(() => {});
+            ctx = null;
+          }
+        }
+
+        return { toggle, gentleChime, dispose };
+      })();
+
+      /* ===================================================================
+         7. TIMELINE & INTERACTION CONTROLLER
+      =================================================================== */
+      const TimelineController = (() => {
+        let elapsed = prefersReducedMotion ? TIMELINE.SCENE_ETERNAL + 0.5 : 0;
+        let ambientTime = 0;
+        let paused = false;
+        let rafId = null;
+        let lastFrameTs = null;
+        let reactionPulse = 0;
+        let lastScene = -1;
+        let replayLocked = false;
+        let titleShown = false;
+
+        function setSceneAnnouncement(sceneIdx) {
+          if (sceneIdx === lastScene) return;
+          lastScene = sceneIdx;
+          const labels = [
+            "Awakening — light emerges from darkness.",
+            "Growing — the rose stem and leaves unfold.",
+            "Blooming — petals open layer by layer.",
+            "Full bloom — Bloom beautifully.",
+            "Eternal bloom.",
+          ];
+          sceneAnnouncer.textContent = labels[sceneIdx] || "";
+        }
+
+        function updateAtmosphere(t, amb) {
+          // Scene 01 -> soft radial burgundy glow
+          const bgGlow = easeInOutSine(mapRange(t, 0.1, 2.4));
+          // Scene 03 -> gentle blush halo behind opening rose
+          const bloomHalo = easeInOutSine(mapRange(t, TIMELINE.SCENE_BLOOMING + 0.6, TIMELINE.SCENE_FULL_BLOOM));
+          // Scene 04 -> warm golden illumination with ultra-subtle breathing
+          const goldBase = easeInOutSine(mapRange(t, TIMELINE.SCENE_FULL_BLOOM - 0.8, TIMELINE.SCENE_FULL_BLOOM + 2.4));
+          const goldBreath = Math.sin(amb * 0.41) * 0.08 * goldBase;
+          const goldAura = clamp(goldBase + goldBreath + reactionPulse * 0.18);
+          const rim = clamp(0.18 + bloomHalo * 0.44 + goldBase * 0.34 + reactionPulse * 0.2);
+
+          rootStyle.setProperty("--bg-glow", bgGlow.toFixed(3));
+          rootStyle.setProperty("--bloom-halo", (bloomHalo + Math.sin(amb * 0.29) * 0.05 * bloomHalo).toFixed(3));
+          rootStyle.setProperty("--gold-aura", goldAura.toFixed(3));
+          rootStyle.setProperty("--petal-rim", rim.toFixed(3));
+        }
+
+        function renderFrame(dt) {
+          if (!paused) {
+            elapsed += dt;
+            ambientTime += prefersReducedMotion ? 0 : dt;
+          }
+
+          if (reactionPulse > 0.001) {
+            reactionPulse *= Math.pow(0.18, dt);
+          } else {
+            reactionPulse = 0;
+          }
+
+          // Scene transitions
+          if (elapsed < TIMELINE.SCENE_GROWING) {
+            setSceneAnnouncement(0);
+          } else if (elapsed < TIMELINE.SCENE_BLOOMING) {
+            setSceneAnnouncement(1);
+          } else if (elapsed < TIMELINE.SCENE_FULL_BLOOM) {
+            setSceneAnnouncement(2);
+          } else if (elapsed < TIMELINE.SCENE_ETERNAL) {
+            setSceneAnnouncement(3);
+          } else {
+            setSceneAnnouncement(4);
+          }
+
+          // Reveal typography & emphasize minimal controls at Scene 04
+          if (!titleShown && elapsed >= TIMELINE.SCENE_FULL_BLOOM - 0.25) {
+            titleShown = true;
+            titleOverlay.classList.add("is-visible");
+            controlsBar.classList.add("is-emphasized");
+          }
+
+          // Whole-plant non-repeating subtle breeze sway
+          const swayStrength = easeInOutSine(mapRange(elapsed, 2.2, 6.0));
+          const swayAngle = prefersReducedMotion
+            ? 0
+            : (Math.sin(ambientTime * 0.37) * 1.15 + Math.sin(ambientTime * 0.21 + 1.3) * 0.65) * swayStrength
+              + reactionPulse * 1.45;
+          flowerSway.style.transform = `rotate(${swayAngle.toFixed(3)}deg)`;
+
+          // Update subsystems
+          updateAtmosphere(elapsed, ambientTime);
+          StemController.update(elapsed, ambientTime, reactionPulse);
+          RoseBuilder.update(elapsed, ambientTime, reactionPulse);
+
+          const particleIntensity = mapRange(elapsed, 0.35, 3.2) * (0.62 + 0.38 * mapRange(elapsed, TIMELINE.SCENE_BLOOMING, TIMELINE.SCENE_FULL_BLOOM));
+          ParticleSystem.updateAndDraw(dt, ambientTime, particleIntensity);
+          FallingPetalsSystem.updateAndDraw(dt, ambientTime, elapsed >= TIMELINE.SCENE_ETERNAL - 0.8);
+          ButterflySystem.update(dt, elapsed, ambientTime);
+        }
+
+        function loop(ts) {
+          if (lastFrameTs === null) lastFrameTs = ts;
+          const dt = Math.min((ts - lastFrameTs) / 1000, 0.05); // clamp dt for tab-switches
+          lastFrameTs = ts;
+
+          renderFrame(dt);
+          rafId = window.requestAnimationFrame(loop);
+        }
+
+        function start() {
+          if (rafId !== null) return;
+          lastFrameTs = null;
+          rafId = window.requestAnimationFrame(loop);
+        }
+
+        function stop() {
+          if (rafId !== null) {
+            window.cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        }
+
+        function restart() {
+          if (replayLocked) return;
+          replayLocked = true;
+          btnReplay.disabled = true;
+
+          elapsed = 0;
+          lastScene = -1;
+          titleShown = false;
+          reactionPulse = 0;
+          paused = false;
+          syncPauseUi();
+
+          titleOverlay.classList.remove("is-visible");
+          controlsBar.classList.remove("is-emphasized");
+          ParticleSystem.reset();
+          FallingPetalsSystem.clear();
+          renderFrame(0.016);
+
+          window.setTimeout(() => {
+            replayLocked = false;
+            btnReplay.disabled = false;
+          }, 900);
+        }
+
+        function syncPauseUi() {
+          btnPause.setAttribute("aria-pressed", String(paused));
+          btnPause.setAttribute("aria-label", paused ? "Resume animation" : "Pause animation");
+          pauseLabel.textContent = paused ? "Resume" : "Pause";
+          pauseIcon.innerHTML = paused
+            ? '<polygon points="8 6 19 12 8 18 8 6" fill="currentColor" stroke="none"></polygon>'
+            : '<line x1="9" y1="6" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="18"></line>';
+        }
+
+        function togglePause() {
+          paused = !paused;
+          syncPauseUi();
+        }
+
+        function triggerFlowerReaction() {
+          reactionPulse = Math.min(reactionPulse + 0.95, 1.35);
+
+          // Soft visual ripple
+          touchRipple.classList.remove("is-active");
+          void touchRipple.offsetWidth;
+          touchRipple.classList.add("is-active");
+
+          // Release a puff of golden particles & 2 drifting petals from the flower
+          const rect = roseHeadAnchor.getBoundingClientRect();
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.5;
+          ParticleSystem.burst(cx, cy, viewport.isMobile ? 10 : 18);
+
+          if (elapsed > TIMELINE.SCENE_BLOOMING + 1.5) {
+            FallingPetalsSystem.spawnPetal({ x: cx + rand(-40, 40), y: cy + rand(-10, 20) });
+            FallingPetalsSystem.spawnPetal({ x: cx + rand(-50, 50), y: cy + rand(-20, 15) });
+            ButterflySystem.scatter();
+          }
+
+          AmbientAudioEngine.gentleChime();
+        }
+
+        return {
+          start,
+          stop,
+          restart,
+          togglePause,
+          triggerFlowerReaction,
+          isPaused: () => paused,
+          renderFrame,
+        };
+      })();
+
+      /* ===================================================================
+         8. INITIALIZATION & EVENT LISTENERS
+      =================================================================== */
+      function initApp() {
+        updateResponsiveLayout();
+        StemController.init();
+        RoseBuilder.init();
+        ButterflySystem.init();
+        ParticleSystem.resize();
+        FallingPetalsSystem.resize();
+
+        // First immediate frame so nothing flashes unstyled
+        TimelineController.renderFrame(0);
+        TimelineController.start();
+
+        // Window resize (debounced lightly)
+        let resizeRaf = null;
+        window.addEventListener("resize", () => {
+          if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+          resizeRaf = window.requestAnimationFrame(() => {
+            updateResponsiveLayout();
+            ParticleSystem.resize();
+            FallingPetalsSystem.resize();
+          });
+        }, { passive: true });
+
+        // Pointer & touch tracking for subtle parallax + particle drift
+        const onPointerMove = (clientX, clientY) => {
+          pointer.x = clientX;
+          pointer.y = clientY;
+          pointer.normX = (clientX / Math.max(viewport.w, 1) - 0.5) * 2;
+          pointer.normY = (clientY / Math.max(viewport.h, 1) - 0.5) * 2;
+          pointer.active = true;
+        };
+
+        experienceEl.addEventListener("pointermove", (e) => {
+          onPointerMove(e.clientX, e.clientY);
+        }, { passive: true });
+
+        experienceEl.addEventListener("pointerleave", () => {
+          pointer.active = false;
+        }, { passive: true });
+
+        // Interactive flower click/tap
+        roseHitZone.addEventListener("click", () => {
+          TimelineController.triggerFlowerReaction();
+        });
+
+        // Control Bar Actions
+        btnReplay.addEventListener("click", () => {
+          TimelineController.restart();
+        });
+
+        let petalShowerLock = false;
+        btnPetals.addEventListener("click", () => {
+          if (petalShowerLock) return;
+          petalShowerLock = true;
+          FallingPetalsSystem.triggerShower(viewport.isMobile ? 11 : 16);
+          AmbientAudioEngine.gentleChime();
+          window.setTimeout(() => { petalShowerLock = false; }, 1100);
+        });
+
+        btnMusic.addEventListener("click", () => {
+          const playing = AmbientAudioEngine.toggle();
+          btnMusic.setAttribute("aria-pressed", String(playing));
+          btnMusic.setAttribute("aria-label", playing ? "Mute ambient music" : "Enable ambient music");
+          musicLabel.textContent = playing ? "Mute" : "Music";
+        });
+
+        btnPause.addEventListener("click", () => {
+          TimelineController.togglePause();
+        });
+
+        // Keyboard shortcut: Space pauses/resumes when not focusing a button
+        window.addEventListener("keydown", (e) => {
+          if (e.code === "Space" && document.activeElement === document.body) {
+            e.preventDefault();
+            TimelineController.togglePause();
+          }
+        });
+
+        // Visibility-aware animation lifecycle
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) {
+            TimelineController.stop();
+          } else {
+            TimelineController.start();
+          }
+        });
+
+        window.addEventListener("beforeunload", () => {
+          TimelineController.stop();
+          AmbientAudioEngine.dispose();
+        });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
